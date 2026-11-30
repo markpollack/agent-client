@@ -32,7 +32,12 @@ violation fails the build before compilation. Live provider tests (`*IT`, tagged
 under the opt-in `failsafe` profile and need installed, authenticated CLIs, e.g.
 `./mvnw -pl agent-models/agent-claude -am -Pfailsafe -Dit.test=ClaudeAgentMcpIT -Dfailsafe.failIfNoSpecifiedTests=false verify`.
 Target a single IT rather than the whole live suite, and keep live qualification separate from the
-normal result. For an isolated cache add `-Dmaven.repo.local=/absolute/path`.
+normal result. Use the shared `~/.m2/repository`; do not copy it or select a private cache
+for ordinary development, even when an older command does so. Use a separate writable repository
+only when the acceptance contract requires it. A Maven 3.9+ scratch head with the shared tail can
+isolate writes but still consumes locally installed artifacts. Clean remote-resolution proof needs
+one empty repository per task with no shared tail. Remove task caches after retaining required
+reports, dependency listings, checksums and any irreplaceable inputs.
 
 ## Modules
 
