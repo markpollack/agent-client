@@ -20,7 +20,7 @@ public final class ClaudeClientProvider implements AgentExecutionProvider {
 		this.config = new ClaudeClientConfiguration(builder.directory, builder.executable,
 				builder.tools == null ? null : List.copyOf(builder.tools), builder.captureDirectory, builder.cliVersion,
 				builder.maxBudgetUsd, List.copyOf(builder.hooks), builder.retainedTranscript, builder.freshProjects,
-				builder.oneShotProjects);
+				builder.oneShotProjects, builder.settingSources);
 	}
 
 	public static Builder builder() {
@@ -72,6 +72,18 @@ public final class ClaudeClientProvider implements AgentExecutionProvider {
 		private Double maxBudgetUsd;
 
 		private final List<ClaudeClientConfiguration.PreToolHook> hooks = new ArrayList<>();
+
+		private List<io.github.markpollack.agents.claude.SettingSource> settingSources;
+
+		/**
+		 * Exactly the setting sources the CLI loads. An empty list loads none: no user
+		 * settings and no workspace {@code CLAUDE.md}. Unset, the CLI loads its default,
+		 * which is every source.
+		 */
+		public Builder settingSources(List<io.github.markpollack.agents.claude.SettingSource> sources) {
+			this.settingSources = List.copyOf(sources);
+			return this;
+		}
 
 		/** Native spending cap, fixed for every connection generation. */
 		public Builder maxBudgetUsd(double dollars) {

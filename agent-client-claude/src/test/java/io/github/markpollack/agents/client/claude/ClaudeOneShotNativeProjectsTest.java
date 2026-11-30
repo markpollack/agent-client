@@ -106,7 +106,7 @@ class ClaudeOneShotNativeProjectsTest {
 	@Test
 	void unsetRootIsTheParentHomesProjectsDirectory() {
 		var config = new ClaudeClientConfiguration(this.author, null, null, this.root.resolve("captures"), "2.1.316",
-				null, List.of(), null, null, null);
+				null, List.of(), null, null, null, null);
 		var options = ClaudeClientSources.captureOptions(config, this.author, "execution");
 		assertThat(options.nativeProjectsDirectory())
 			.isEqualTo(Path.of(System.getProperty("user.home"), ".claude", "projects"));

@@ -115,6 +115,11 @@ final class CodexAppServerTurn implements AgentExecutionProvider.Turn {
 		data.put("connectionId", this.connectionId);
 		data.put("messageType", event.method());
 		event.itemType().ifPresent(type -> data.put("itemType", type));
+		var item = event.params().path("item");
+		if ("agentMessage".equals(item.path("type").asText()) && "item/completed".equals(event.method()))
+			data.put("text", item.path("text").asText(""));
+		if ("commandExecution".equals(item.path("type").asText()) && item.path("command").isTextual())
+			data.put("command", item.path("command").asText());
 		this.progress.accept(data);
 	}
 

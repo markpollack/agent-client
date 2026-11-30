@@ -124,7 +124,10 @@ class ClaudeArtifactVersionTest {
 		return jar;
 	}
 
-	/** {@code versionOf(ClaudeArtifactVersion, "claude-code-sdk")} with the class loaded from {@code jar} alone. */
+	/**
+	 * {@code versionOf(ClaudeArtifactVersion, "claude-code-sdk")} with the class loaded
+	 * from {@code jar} alone.
+	 */
 	private static String loadSdk(Path jar) throws Exception {
 		try (var loader = new URLClassLoader(new URL[] { jar.toUri().toURL() }, null)) {
 			var type = Class.forName("io.github.markpollack.agents.claude.ClaudeArtifactVersion", true, loader);

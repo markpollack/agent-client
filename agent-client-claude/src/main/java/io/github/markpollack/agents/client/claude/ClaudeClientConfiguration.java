@@ -15,7 +15,7 @@ import io.github.markpollack.claude.agent.sdk.transport.*;
 
 record ClaudeClientConfiguration(Path directory, String executable, List<String> tools, Path captureDirectory,
 		String cliVersion, Double maxBudgetUsd, List<PreToolHook> hooks, Path retainedTranscript, Path freshProjects,
-		Path oneShotProjects) {
+		Path oneShotProjects, List<io.github.markpollack.agents.claude.SettingSource> settingSources) {
 	record PreToolHook(String pattern, io.github.markpollack.claude.agent.sdk.hooks.HookCallback callback) {
 	}
 
@@ -46,6 +46,8 @@ record ClaudeClientConfiguration(Path directory, String executable, List<String>
 			.tools(tools)
 			.yolo(options.isAutoApprove())
 			.build();
+		if (this.settingSources != null)
+			nativeOptions.setSettingSources(this.settingSources);
 		return ClaudeCliOptionsMapper.build(new AgentTaskRequest("", directory(options), options), nativeOptions,
 				options.getTimeout(), observer, resume, sessionId);
 	}

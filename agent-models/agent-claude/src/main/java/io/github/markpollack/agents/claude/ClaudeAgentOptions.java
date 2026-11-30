@@ -66,11 +66,13 @@ public class ClaudeAgentOptions implements AgentOptions {
 	private SystemPrompt systemPrompt;
 
 	/**
-	 * Setting sources to load (user, project, local). Default is empty (no filesystem
-	 * settings loaded). This ensures SDK applications have predictable behavior
-	 * independent of local filesystem configurations.
+	 * Setting sources to load (user, project, local). Unset, the CLI loads its own
+	 * default, which includes the user's settings and the workspace's {@code CLAUDE.md}.
+	 * Once set, exactly these load, and an empty list loads none.
 	 */
 	private List<SettingSource> settingSources = List.of();
+
+	private boolean settingSourcesSet;
 
 	/**
 	 * Programmatic subagent definitions. Allows defining agents inline without filesystem
@@ -227,6 +229,16 @@ public class ClaudeAgentOptions implements AgentOptions {
 
 	public void setSettingSources(List<SettingSource> settingSources) {
 		this.settingSources = settingSources != null ? settingSources : List.of();
+		this.settingSourcesSet = settingSources != null;
+	}
+
+	/**
+	 * Whether setting sources were set. Only then are they passed to the CLI, so an empty
+	 * list loads no settings and an unset one keeps the CLI's default.
+	 * @return true when set
+	 */
+	public boolean isSettingSourcesSet() {
+		return settingSourcesSet;
 	}
 
 	public Map<String, AgentDefinition> getAgents() {

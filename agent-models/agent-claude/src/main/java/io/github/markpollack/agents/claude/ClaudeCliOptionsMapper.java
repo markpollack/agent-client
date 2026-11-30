@@ -118,6 +118,16 @@ public final class ClaudeCliOptionsMapper {
 		if (sessionId != null) {
 			extra.put("session-id", sessionId);
 		}
+		// The SDK omits --setting-sources for an empty list, which leaves the CLI's
+		// default (every source). Set sources travel here so that an empty list really
+		// loads none.
+		if (options.isSettingSourcesSet()) {
+			extra.put("setting-sources",
+					options.getSettingSources()
+						.stream()
+						.map(SettingSource::getValue)
+						.collect(java.util.stream.Collectors.joining(",")));
+		}
 		if (!extra.isEmpty()) {
 			builder.extraArgs(extra);
 		}

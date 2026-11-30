@@ -124,12 +124,37 @@ final class ClaudeClientTurn implements AgentExecutionProvider.Turn {
 			result.accept(parsed);
 			this.identity.accept(result.sessionId());
 			if (parsed.isRegularMessage())
-				this.progress.accept(Map.of("executionId", this.executionId, "connectionId", this.generation.id,
-						"messageType", parsed.asMessage().getClass().getSimpleName()));
+				this.progress.accept(progressOf(parsed.asMessage()));
 		}
 		if (!result.terminalReceived())
 			throw new IllegalStateException("Claude stream ended without a terminal result");
 		return result;
+	}
+
+	/**
+	 * One progress event per message: its type, and for an assistant message its text and
+	 * the names of the tools it calls.
+	 */
+	private Map<String, Object> progressOf(io.github.markpollack.claude.agent.sdk.types.Message message) {
+		Map<String, Object> event = new java.util.LinkedHashMap<>();
+		event.put("executionId", this.executionId);
+		event.put("connectionId", this.generation.id);
+		event.put("messageType", message.getClass().getSimpleName());
+		if (message instanceof io.github.markpollack.claude.agent.sdk.types.AssistantMessage assistant) {
+			var text = new StringBuilder();
+			var tools = new java.util.ArrayList<String>();
+			for (var block : assistant.content()) {
+				if (block instanceof io.github.markpollack.claude.agent.sdk.types.TextBlock textBlock)
+					text.append(textBlock.text());
+				else if (block instanceof io.github.markpollack.claude.agent.sdk.types.ToolUseBlock tool)
+					tools.add(tool.name());
+			}
+			if (!text.isEmpty())
+				event.put("text", text.toString());
+			if (!tools.isEmpty())
+				event.put("toolNames", List.copyOf(tools));
+		}
+		return event;
 	}
 
 	@Override

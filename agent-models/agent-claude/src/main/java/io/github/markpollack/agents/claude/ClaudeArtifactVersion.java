@@ -29,8 +29,8 @@ final class ClaudeArtifactVersion {
 	}
 
 	/**
-	 * The loaded Claude Agent SDK's version: from the Maven metadata of the jar that holds
-	 * the SDK's classes, or that jar's manifest when it has none.
+	 * The loaded Claude Agent SDK's version: from the Maven metadata of the jar that
+	 * holds the SDK's classes, or that jar's manifest when it has none.
 	 */
 	static String sdkVersion() {
 		return versionOf(CLIOptions.class, "claude-code-sdk");

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+ <modelVersion>4.0.0</modelVersion><parent><groupId>io.github.markpollack</groupId><artifactId>agent-client-parent</artifactId><version>0.32.1-SNAPSHOT</version></parent>
+ <artifactId>agent-client-acp</artifactId><name>Agent Client ACP Routes</name>
+ <description>One call for an ACP connection to a named CLI, by native ACP, the official adapter or the Java adapter
+  in the JVM, with portable session options normalized per route. The Java adapter serves Agent Client's Claude Code
+  and Codex providers as ACP agents.</description>
+ <properties>
+  <!-- Measured floors minus two points. The stdio route and the live provider callbacks are
+       exercised by the live parity and behaviour ITs, not by unit tests. -->
+  <jacoco.minimum.line>0.81</jacoco.minimum.line>
+  <jacoco.minimum.branch>0.70</jacoco.minimum.branch>
+ </properties>
+ <dependencies>
+  <dependency><groupId>io.github.markpollack</groupId><artifactId>agent-client-core</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>io.github.markpollack</groupId><artifactId>agent-client-claude</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>io.github.markpollack</groupId><artifactId>agent-client-codex</artifactId><version>${project.version}</version></dependency>
+  <dependency><groupId>com.agentclientprotocol</groupId><artifactId>acp-core</artifactId><version>${acp.version}</version></dependency>
+  <dependency><groupId>com.agentclientprotocol</groupId><artifactId>acp-json-jackson2</artifactId><version>${acp.version}</version></dependency>
+  <dependency><groupId>org.slf4j</groupId><artifactId>slf4j-api</artifactId></dependency>
+  <dependency><groupId>io.github.markpollack</groupId><artifactId>agent-tck</artifactId><version>${project.version}</version><scope>test</scope></dependency>
+  <dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit</artifactId><version>${archunit.version}</version><scope>test</scope></dependency>
+  <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><scope>test</scope></dependency>
+  <dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><scope>test</scope></dependency>
+  <dependency><groupId>ch.qos.logback</groupId><artifactId>logback-classic</artifactId><scope>test</scope></dependency>
+ </dependencies>
+</project>
