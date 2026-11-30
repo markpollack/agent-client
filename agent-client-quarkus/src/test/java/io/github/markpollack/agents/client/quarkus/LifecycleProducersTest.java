@@ -47,6 +47,23 @@ class LifecycleProducersTest {
 	}
 
 	@Test
+	@SuppressWarnings("unchecked")
+	void theCodexRouteAndAnApprovalHandlerAreApplied() {
+		var producer = new CodexLifecycleProducer();
+		producer.route = Optional.of("app-server");
+		assertThat(producer.codexClientProvider(none, none, none, none, none).route())
+			.isEqualTo(io.github.markpollack.agents.codexsdk.types.CodexRoute.APP_SERVER);
+		jakarta.enterprise.inject.Instance<io.github.markpollack.agents.codexsdk.appserver.AppServerApprovalHandler> handlers = org.mockito.Mockito
+			.mock(jakarta.enterprise.inject.Instance.class);
+		org.mockito.Mockito.when(handlers.isResolvable()).thenReturn(false, true);
+		org.mockito.Mockito.when(handlers.get()).thenReturn(request -> null);
+		producer.approvals = handlers;
+		assertThat(producer.codexClientProvider(none, none, none, none, none)).isNotNull();
+		assertThat(producer.codexClientProvider(none, none, none, none, none)).isNotNull();
+		org.mockito.Mockito.verify(handlers).get();
+	}
+
+	@Test
 	void unsetPropertiesKeepTheDefaults() {
 		assertThat(new ClaudeLifecycleProducer().claudeClientProvider(none, none, none, none)).isNotNull();
 		assertThat(new CodexLifecycleProducer().codexClientProvider(none, none, none, none, none)).isNotNull();

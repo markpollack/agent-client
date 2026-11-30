@@ -9,6 +9,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import io.github.markpollack.agents.codexsdk.CodexClient;
+import io.github.markpollack.agents.codexsdk.appserver.AppServerApprovalHandler;
+import io.github.markpollack.agents.codexsdk.types.CodexRoute;
 import io.github.markpollack.agents.codexsdk.types.ExecuteOptions;
 import io.github.markpollack.agents.codexsdk.types.ExecuteResult;
 import io.github.markpollack.agents.model.*;
@@ -52,6 +54,8 @@ public class CodexAgentModel implements AgentModel {
 
 	private final CodexAgentOptions defaultOptions;
 
+	private final AppServerApprovalHandler approvals;
+
 	/**
 	 * Create a new CodexAgentModel with the given client, options, and sandbox.
 	 * @param codexClient the Codex CLI client
@@ -60,6 +64,21 @@ public class CodexAgentModel implements AgentModel {
 	 * transport
 	 */
 	public CodexAgentModel(CodexClient codexClient, CodexAgentOptions defaultOptions, Sandbox sandbox) {
+		this(codexClient, defaultOptions, sandbox, null);
+	}
+
+	/**
+	 * Create a CodexAgentModel that answers the app-server route's approval requests. The
+	 * handler applies only on {@link CodexRoute#APP_SERVER} with an approval policy other
+	 * than {@code NEVER}; without one, that route asks nothing.
+	 * @param codexClient the Codex CLI client, used by the exec route
+	 * @param defaultOptions default execution options
+	 * @param sandbox retained for constructor compatibility
+	 * @param approvals answers approval requests on the app-server route, or null
+	 */
+	public CodexAgentModel(CodexClient codexClient, CodexAgentOptions defaultOptions, Sandbox sandbox,
+			AppServerApprovalHandler approvals) {
+		this.approvals = approvals;
 		this.codexClient = codexClient;
 		this.defaultOptions = defaultOptions != null ? defaultOptions : CodexAgentOptions.builder().build();
 
@@ -76,6 +95,10 @@ public class CodexAgentModel implements AgentModel {
 
 		// Merge options
 		CodexAgentOptions options = mergeOptions(request);
+
+		if (options.getRoute() == CodexRoute.APP_SERVER) {
+			return callAppServer(request, options);
+		}
 
 		// Bridge portable jsonSchema → temp file for Codex --output-schema
 		Path jsonSchemaTempFile = null;
@@ -125,6 +148,25 @@ public class CodexAgentModel implements AgentModel {
 		}
 	}
 
+	private AgentResponse callAppServer(AgentTaskRequest request, CodexAgentOptions options) {
+		try {
+			return CodexAppServerCall.call(request, options, this.approvals);
+		}
+		catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			return toErrorResponse(new IllegalStateException("Codex app-server call interrupted", ex));
+		}
+		catch (java.util.concurrent.TimeoutException ex) {
+			return toErrorResponse(new IllegalStateException(
+					"Codex app-server turn did not finish within " + options.getTimeout() + "; it was interrupted",
+					ex));
+		}
+		catch (Exception ex) {
+			logger.warn("Codex app-server call failed: {}", ex.getMessage());
+			return toErrorResponse(ex.getMessage() == null ? new IllegalStateException(ex.toString(), ex) : ex);
+		}
+	}
+
 	private Path writeJsonSchemaToTempFile(Map<String, Object> jsonSchema) throws IOException {
 		Path tempFile = Files.createTempFile("codex-schema-", ".json");
 		MAPPER.writerWithDefaultPrettyPrinter().writeValue(tempFile.toFile(), jsonSchema);
@@ -153,7 +195,8 @@ public class CodexAgentModel implements AgentModel {
 			.skipGitCheck(defaultOptions.isSkipGitCheck())
 			.dangerouslyBypassSandbox(defaultOptions.isDangerouslyBypassSandbox())
 			.additionalDirectories(defaultOptions.getAdditionalDirectories())
-			.executablePath(defaultOptions.getExecutablePath());
+			.executablePath(defaultOptions.getExecutablePath())
+			.route(defaultOptions.getRoute());
 
 		if (defaultOptions.getSandboxMode() != null) {
 			builder.sandboxMode(defaultOptions.getSandboxMode());
@@ -198,6 +241,9 @@ public class CodexAgentModel implements AgentModel {
 		builder.fullAuto(requestOptions.isFullAuto());
 		builder.skipGitCheck(requestOptions.isSkipGitCheck());
 		builder.dangerouslyBypassSandbox(requestOptions.isDangerouslyBypassSandbox());
+		if (requestOptions.routeSet()) {
+			builder.route(requestOptions.getRoute());
+		}
 		if (!requestOptions.getAdditionalDirectories().isEmpty()) {
 			builder.additionalDirectories(requestOptions.getAdditionalDirectories());
 		}

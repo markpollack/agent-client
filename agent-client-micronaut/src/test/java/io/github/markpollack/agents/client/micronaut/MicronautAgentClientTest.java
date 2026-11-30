@@ -70,6 +70,28 @@ class MicronautAgentClientTest {
 	}
 
 	@Test
+	void theCodexRouteIsConfigured() {
+		try (var context = ApplicationContext.run(Map.of("agent-client.lifecycle.codex.enabled", "true",
+				"agent-client.lifecycle.codex.route", "app-server"))) {
+			assertThat(context.getBean(CodexClientProvider.class).route())
+				.isEqualTo(io.github.markpollack.agents.codexsdk.types.CodexRoute.APP_SERVER);
+		}
+		try (var context = ApplicationContext.run(Map.of("agent-client.lifecycle.codex.enabled", "true"))) {
+			assertThat(context.getBean(CodexClientProvider.class).route())
+				.isEqualTo(io.github.markpollack.agents.codexsdk.types.CodexRoute.EXEC);
+		}
+		io.github.markpollack.agents.codexsdk.appserver.AppServerApprovalHandler handler = request -> null;
+		try (var context = ApplicationContext.builder()
+			.properties(Map.of("agent-client.lifecycle.codex.enabled", "true", "agent-client.lifecycle.codex.route",
+					"app-server"))
+			.singletons(handler)
+			.start()) {
+			assertThat(context.getBean(CodexClientProvider.class).route())
+				.isEqualTo(io.github.markpollack.agents.codexsdk.types.CodexRoute.APP_SERVER);
+		}
+	}
+
+	@Test
 	void codexAndAntigravityProvidersAreCreatedWithTheirDefaults() {
 		try (var context = ApplicationContext.run(Map.of("agent-client.lifecycle.codex.enabled", "true"))) {
 			assertThat(context.getBean(AgentApi.class)).isInstanceOf(CodexClientProvider.class);

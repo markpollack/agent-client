@@ -5,6 +5,7 @@
 
 package io.github.markpollack.agents.codex.autoconfigure;
 
+import io.github.markpollack.agents.codexsdk.types.CodexRoute;
 import io.github.markpollack.agents.model.AgentClientMode;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -72,6 +73,14 @@ public class CodexAgentProperties {
 	 * Path to the Codex CLI executable. If null, auto-discovery is used.
 	 */
 	private String executablePath;
+
+	/**
+	 * How Codex is reached: {@code exec} (the default) runs {@code codex exec} per call;
+	 * {@code app-server} runs {@code codex app-server}, OpenAI's JSON-RPC protocol, and
+	 * sends approval requests to an {@code AppServerApprovalHandler} bean when one
+	 * exists.
+	 */
+	private CodexRoute route = CodexRoute.EXEC;
 
 	public String getModel() {
 		return model;
@@ -164,6 +173,14 @@ public class CodexAgentProperties {
 
 	public void setExecutablePath(String executablePath) {
 		this.executablePath = executablePath;
+	}
+
+	public CodexRoute getRoute() {
+		return route;
+	}
+
+	public void setRoute(CodexRoute route) {
+		this.route = route != null ? route : CodexRoute.EXEC;
 	}
 
 }

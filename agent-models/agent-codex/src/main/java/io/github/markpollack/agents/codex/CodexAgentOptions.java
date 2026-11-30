@@ -6,6 +6,7 @@
 package io.github.markpollack.agents.codex;
 
 import io.github.markpollack.agents.codexsdk.types.ApprovalPolicy;
+import io.github.markpollack.agents.codexsdk.types.CodexRoute;
 import io.github.markpollack.agents.codexsdk.types.SandboxMode;
 import io.github.markpollack.agents.model.AgentOptions;
 
@@ -49,6 +50,8 @@ public class CodexAgentOptions implements AgentOptions {
 	private Map<String, String> environmentVariables = Map.of();
 
 	private Map<String, Object> extras = Map.of();
+
+	private CodexRoute route;
 
 	private CodexAgentOptions() {
 	}
@@ -120,6 +123,21 @@ public class CodexAgentOptions implements AgentOptions {
 	@Override
 	public Map<String, Object> getExtras() {
 		return extras;
+	}
+
+	/**
+	 * How Codex is reached: {@link CodexRoute#EXEC} (the default) or
+	 * {@link CodexRoute#APP_SERVER}.
+	 */
+	public CodexRoute getRoute() {
+		return route != null ? route : CodexRoute.EXEC;
+	}
+
+	/**
+	 * Whether a route was set, so a request's options override the defaults only then.
+	 */
+	boolean routeSet() {
+		return route != null;
 	}
 
 	public static Builder builder() {
@@ -210,6 +228,14 @@ public class CodexAgentOptions implements AgentOptions {
 
 		public Builder extras(Map<String, Object> extras) {
 			options.extras = extras != null ? extras : Map.of();
+			return this;
+		}
+
+		/**
+		 * Reach Codex through {@code codex exec} (the default) or its app server.
+		 */
+		public Builder route(CodexRoute route) {
+			options.route = route;
 			return this;
 		}
 

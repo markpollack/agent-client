@@ -35,6 +35,7 @@ class AllProvidersTest {
 		.overrideConfigKey("agent-client.lifecycle.codex.enabled", "true")
 		.overrideConfigKey("agent-client.lifecycle.codex.executable", "codex")
 		.overrideConfigKey("agent-client.lifecycle.codex.sandbox", "workspace-write")
+		.overrideConfigKey("agent-client.lifecycle.codex.route", "app-server")
 		.overrideConfigKey("agent-client.lifecycle.antigravity.enabled", "true")
 		.overrideConfigKey("agent-client.lifecycle.antigravity.sandbox", "true");
 
@@ -59,6 +60,11 @@ class AllProvidersTest {
 		assertThat(this.codex).isNotNull();
 		assertThat(this.antigravity).isNotNull();
 		assertThat(this.agents.stream()).hasSize(3);
+	}
+
+	@Test
+	void theCodexRouteIsConfigured() {
+		assertThat(this.codex.route()).isEqualTo(io.github.markpollack.agents.codexsdk.types.CodexRoute.APP_SERVER);
 	}
 
 	@Test

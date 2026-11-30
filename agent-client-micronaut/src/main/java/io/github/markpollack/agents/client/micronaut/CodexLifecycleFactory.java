@@ -8,8 +8,11 @@ package io.github.markpollack.agents.client.micronaut;
 import java.nio.file.Path;
 import java.util.Locale;
 
+import io.github.markpollack.agents.codexsdk.appserver.AppServerApprovalHandler;
+import io.github.markpollack.agents.codexsdk.types.CodexRoute;
 import io.github.markpollack.agents.codexsdk.types.SandboxMode;
 import io.github.markpollack.agents.client.codex.CodexClientProvider;
+import io.micronaut.context.ApplicationContext;
 import io.micronaut.context.annotation.Factory;
 import io.micronaut.context.annotation.Property;
 import io.micronaut.context.annotation.Requires;
@@ -45,6 +48,9 @@ public class CodexLifecycleFactory {
 	 * @param acquisitionDirectory the acquisition directory, or null for none
 	 * @param cliVersion the CLI version recorded with acquisitions; required with an
 	 * acquisition directory
+	 * @param sandbox the sandbox mode
+	 * @param context supplies {@code route} ({@code exec}, the default, or
+	 * {@code app-server}) and an optional {@code AppServerApprovalHandler} bean
 	 * @return the provider
 	 */
 	@Singleton
@@ -53,7 +59,7 @@ public class CodexLifecycleFactory {
 			@Property(name = PREFIX + ".executable") @Nullable String executable,
 			@Property(name = PREFIX + ".acquisition-directory") @Nullable String acquisitionDirectory,
 			@Property(name = PREFIX + ".cli-version") @Nullable String cliVersion,
-			@Property(name = PREFIX + ".sandbox") @Nullable String sandbox) {
+			@Property(name = PREFIX + ".sandbox") @Nullable String sandbox, ApplicationContext context) {
 		var builder = CodexClientProvider.builder();
 		if (workingDirectory != null) {
 			builder.workingDirectory(Path.of(workingDirectory));
@@ -71,6 +77,8 @@ public class CodexLifecycleFactory {
 		if (sandbox != null) {
 			builder.sandbox(SandboxMode.valueOf(sandbox.trim().toUpperCase(Locale.ROOT).replace('-', '_')));
 		}
+		context.getProperty(PREFIX + ".route", String.class).map(CodexRoute::parse).ifPresent(builder::route);
+		context.findBean(AppServerApprovalHandler.class).ifPresent(handler -> builder.approvals(handler, "untrusted"));
 		return builder.build();
 	}
 

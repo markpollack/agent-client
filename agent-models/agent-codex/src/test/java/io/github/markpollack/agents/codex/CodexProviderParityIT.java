@@ -23,7 +23,7 @@ import io.github.markpollack.sandbox.LocalSandbox;
  *
  * <p>
  * Uses LOOSE-mode defaults (skipGitCheck=true) so parity tests run in non-git
- * directories. Requires OPENAI_API_KEY.
+ * directories. Runs on whatever login {@code codex login status} reports.
  *
  * @author Spring AI Community
  * @since 0.14.0
@@ -37,8 +37,7 @@ class CodexProviderParityIT extends ProviderParityTCK {
 
 	@BeforeEach
 	void setUp() {
-		String apiKey = System.getenv("OPENAI_API_KEY");
-		assumeTrue(apiKey != null && !apiKey.isBlank(), "OPENAI_API_KEY must be set");
+		assumeTrue(CodexLiveGate.available(), "codex must be logged in (codex login status)");
 
 		try {
 			this.sandbox = new LocalSandbox(tempDir);
@@ -52,7 +51,7 @@ class CodexProviderParityIT extends ProviderParityTCK {
 			CodexClient codexClient = CodexClient.create(executeOptions, tempDir);
 
 			CodexAgentOptions options = CodexAgentOptions.builder()
-				.model("gpt-5.4-mini")
+				.model(CodexLiveGate.model())
 				.timeout(Duration.ofMinutes(3))
 				.dangerouslyBypassSandbox(true)
 				.skipGitCheck(true)
@@ -70,7 +69,7 @@ class CodexProviderParityIT extends ProviderParityTCK {
 	@Override
 	protected AgentOptions createShortTimeoutOptions() {
 		return CodexAgentOptions.builder()
-			.model("gpt-5.4-mini")
+			.model(CodexLiveGate.model())
 			.timeout(Duration.ofSeconds(10))
 			.dangerouslyBypassSandbox(true)
 			.skipGitCheck(true)

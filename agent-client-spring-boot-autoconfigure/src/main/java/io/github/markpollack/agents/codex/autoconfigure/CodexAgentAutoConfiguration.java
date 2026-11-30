@@ -8,6 +8,7 @@ package io.github.markpollack.agents.codex.autoconfigure;
 import io.github.markpollack.agents.codex.CodexAgentModel;
 import io.github.markpollack.agents.codex.CodexAgentOptions;
 import io.github.markpollack.agents.codexsdk.CodexClient;
+import io.github.markpollack.agents.codexsdk.appserver.AppServerApprovalHandler;
 import io.github.markpollack.agents.codexsdk.types.ExecuteOptions;
 import io.github.markpollack.agents.model.AgentModel;
 import io.github.markpollack.sandbox.Sandbox;
@@ -55,7 +56,7 @@ public class CodexAgentAutoConfiguration {
 	// AgentModel kept for compatibility until the AgentApi migration release
 	@SuppressWarnings("removal")
 	public AgentModel agentModel(CodexClient codexClient, CodexAgentProperties properties,
-			ObjectProvider<Sandbox> sandboxProvider) {
+			ObjectProvider<Sandbox> sandboxProvider, ObjectProvider<AppServerApprovalHandler> approvals) {
 
 		CodexAgentOptions options = CodexAgentOptions.builder()
 			.model(properties.getModel())
@@ -66,9 +67,10 @@ public class CodexAgentAutoConfiguration {
 			.dangerouslyBypassSandbox(properties.isDangerouslyBypassSandbox())
 			.additionalDirectories(properties.getAdditionalDirectories().stream().map(Path::of).toList())
 			.executablePath(properties.getExecutablePath())
+			.route(properties.getRoute())
 			.build();
 
-		return new CodexAgentModel(codexClient, options, sandboxProvider.getIfAvailable());
+		return new CodexAgentModel(codexClient, options, sandboxProvider.getIfAvailable(), approvals.getIfAvailable());
 	}
 
 }

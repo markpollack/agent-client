@@ -8,17 +8,37 @@ import java.nio.file.Path;
 import java.util.*;
 import io.github.markpollack.agents.client.*;
 import io.github.markpollack.agents.model.AgentOptions;
+import io.github.markpollack.agents.codexsdk.appserver.AppServerApprovalHandler;
+import io.github.markpollack.agents.codexsdk.types.CodexRoute;
 import io.github.markpollack.agents.codexsdk.types.SandboxMode;
 
 /**
- * Codex exec on the Client lifecycle. One-shot runs one fresh process; a retained session
- * resumes the exact emitted thread with a replacement process per turn.
+ * Codex on the Client lifecycle, by one of two routes.
+ *
+ * <p>
+ * {@link CodexRoute#EXEC} (the default): one-shot runs one fresh {@code codex exec}
+ * process; a retained session resumes the exact emitted thread with a replacement process
+ * per turn.
+ *
+ * <p>
+ * {@link CodexRoute#APP_SERVER}: one {@code codex app-server} process per session holds
+ * its thread across turns, streams items to the Client's progress lane, and sends
+ * approval requests to the configured {@link #builder() approvals} handler. Without a
+ * handler, a session with auto-approve off is refused, and any request Codex still sends
+ * is declined. The app server is marked experimental by Codex.
  */
 public final class CodexClientProvider implements AgentExecutionProvider {
 
 	private final CodexConfiguration configuration;
 
+	private final CodexRoute route;
+
+	private final CodexAppServerSettings appServer;
+
 	private CodexClientProvider(Builder builder) {
+		this.route = builder.route;
+		this.appServer = new CodexAppServerSettings(builder.executable, builder.directory.toAbsolutePath().normalize(),
+				builder.sandbox, builder.approvals, builder.askingPolicy, builder.untimed);
 		this.configuration = new CodexConfiguration(builder.executable, builder.directory, builder.sessions,
 				builder.capture, builder.version, builder.sandbox, builder.skipGitCheck, builder.captureObserver,
 				builder.untimed);
@@ -35,11 +55,29 @@ public final class CodexClientProvider implements AgentExecutionProvider {
 
 	@Override
 	public Connection open(AgentOptions options, boolean retained) {
-		return new CodexConnection(this.configuration, options, retained);
+		if (this.route == CodexRoute.EXEC)
+			return new CodexConnection(this.configuration, options, retained);
+		var connection = new CodexAppServerConnection(this.appServer, options, retained);
+		try {
+			connection.connect();
+			return connection;
+		}
+		catch (RuntimeException failure) {
+			throw new ConnectionAcquisitionException("Codex app-server acquisition failed", failure, connection);
+		}
+	}
+
+	/** The route this provider uses. */
+	public CodexRoute route() {
+		return this.route;
 	}
 
 	@Override
 	public SessionCapabilities capabilities() {
+		if (this.route == CodexRoute.APP_SERVER)
+			return new SessionCapabilities(new Capability(true, Optional.empty()),
+					new Capability(false, Optional.of("Cross-handle thread loading is not qualified")),
+					new Capability(true, Optional.empty()));
 		return new SessionCapabilities(new Capability(true, Optional.empty()),
 				new Capability(false, Optional.of("Cross-handle thread loading is not qualified")),
 				new Capability(false, Optional.of("Native progress is not implemented")));
@@ -64,6 +102,12 @@ public final class CodexClientProvider implements AgentExecutionProvider {
 		private boolean untimed;
 
 		private java.util.function.Consumer<CodexWitness> captureObserver;
+
+		private CodexRoute route = CodexRoute.EXEC;
+
+		private AppServerApprovalHandler approvals;
+
+		private String askingPolicy = "untrusted";
 
 		/** Package-private test seam: observe each dispatched turn's capture handle. */
 		Builder captureObserver(java.util.function.Consumer<CodexWitness> observer) {
@@ -120,6 +164,30 @@ public final class CodexClientProvider implements AgentExecutionProvider {
 		 */
 		public Builder withoutExecutionTimeout() {
 			this.untimed = true;
+			return this;
+		}
+
+		/**
+		 * Reach Codex through {@code codex exec} (the default) or its app server.
+		 */
+		public Builder route(CodexRoute route) {
+			this.route = Objects.requireNonNull(route);
+			return this;
+		}
+
+		/**
+		 * App-server route: answer Codex's approval requests, the counterpart of Claude's
+		 * pre-tool-use hook. Applies to sessions whose options turn auto-approve off.
+		 * @param handler called for each request on its own virtual thread; it may block
+		 * while a person decides
+		 * @param askOn {@code untrusted} (ask for everything not known safe) or
+		 * {@code on-request} (ask when the model requests it)
+		 */
+		public Builder approvals(AppServerApprovalHandler handler, String askOn) {
+			if (!"untrusted".equals(askOn) && !"on-request".equals(askOn))
+				throw new IllegalArgumentException("Ask on untrusted or on-request");
+			this.approvals = Objects.requireNonNull(handler);
+			this.askingPolicy = askOn;
 			return this;
 		}
 
