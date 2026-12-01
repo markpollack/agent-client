@@ -39,7 +39,7 @@ class AppServerSchemaTest {
 		JsonNode methods = load("methods.json");
 		assertThat(names(methods.get("ClientRequest"))).contains(AppServerProtocol.INITIALIZE,
 				AppServerProtocol.THREAD_START, AppServerProtocol.THREAD_RESUME, AppServerProtocol.TURN_START,
-				AppServerProtocol.TURN_INTERRUPT);
+				AppServerProtocol.TURN_INTERRUPT, AppServerProtocol.MODEL_LIST, AppServerProtocol.CONFIG_READ);
 		assertThat(names(methods.get("ClientNotification"))).contains(AppServerProtocol.INITIALIZED);
 		assertThat(names(methods.get("ServerRequest"))).contains(AppServerProtocol.COMMAND_APPROVAL,
 				AppServerProtocol.FILE_CHANGE_APPROVAL, AppServerProtocol.PERMISSIONS_APPROVAL,
@@ -69,6 +69,21 @@ class AppServerSchemaTest {
 			conforms("ThreadStartParams.json", AppServerMessages.threadStart(spec));
 			conforms("ThreadResumeParams.json", AppServerMessages.threadResume("t-1", spec));
 		}
+	}
+
+	@Test
+	void modelListAndConfigReadConform() throws IOException {
+		conforms("ModelListParams.json", AppServerMessages.modelList());
+		conforms("ConfigReadParams.json", AppServerMessages.configRead(Path.of("/work")));
+	}
+
+	@Test
+	void aThreadWithoutOperatorSettingsConforms() throws IOException {
+		var spec = AppServerThreadSpec.builder(Path.of("/work"))
+			.mcpStdioServer("docs", "docs-mcp", List.of(), Map.of())
+			.build()
+			.withoutOperatorSettings(new AppServerOperatorConfig("gpt-x", "low", "flex", List.of("node_repl")), null);
+		conforms("ThreadStartParams.json", AppServerMessages.threadStart(spec));
 	}
 
 	@Test

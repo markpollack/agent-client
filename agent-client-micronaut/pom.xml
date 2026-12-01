@@ -67,6 +67,13 @@
             <version>${project.version}</version>
             <optional>true</optional>
         </dependency>
+        <!-- The ACP route layer: optional; its settings are created when present. -->
+        <dependency>
+            <groupId>io.github.markpollack</groupId>
+            <artifactId>agent-client-acp</artifactId>
+            <version>${project.version}</version>
+            <optional>true</optional>
+        </dependency>
         <dependency>
             <groupId>io.github.markpollack</groupId>
             <artifactId>agent-client-antigravity</artifactId>

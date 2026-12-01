@@ -41,6 +41,48 @@ public record AppServerThreadSpec(Path cwd, String model, String approvalPolicy,
 		return new Builder(cwd);
 	}
 
+	/**
+	 * This thread with the operator's Codex configuration kept out, as far as Codex
+	 * 0.166.0 allows per thread. The app's own settings stay; for the rest:
+	 * <ul>
+	 * <li>no model set: the account's default model, not the operator's;</li>
+	 * <li>no effort given: that model's default effort, not the operator's;</li>
+	 * <li>the model's default service tier, when it has one;</li>
+	 * <li>each MCP server in the operator's configuration that the app did not supply is
+	 * disabled by name ({@code mcp_servers.<name>.enabled = false}): an empty
+	 * {@code mcp_servers} table merges rather than replaces;</li>
+	 * <li>the {@code apps} and {@code plugins} features are off, which removes the MCP
+	 * servers that installed plugins and apps contribute.</li>
+	 * </ul>
+	 * Not kept out: the operator's global {@code AGENTS.md}
+	 * ({@code $CODEX_HOME/AGENTS.md}) and exec-policy rules, which no per-thread setting
+	 * turns off.
+	 * @param operator the account defaults and the operator's MCP server names
+	 * @param effort the app's reasoning effort, or null
+	 * @return the thread specification to start
+	 */
+	@SuppressWarnings("unchecked")
+	public AppServerThreadSpec withoutOperatorSettings(AppServerOperatorConfig operator, String effort) {
+		Map<String, Object> copy = new LinkedHashMap<>(this.config);
+		Map<String, Object> features = new LinkedHashMap<>(
+				(Map<String, Object>) copy.getOrDefault("features", Map.of()));
+		features.put("apps", false);
+		features.put("plugins", false);
+		copy.put("features", features);
+		Map<String, Object> servers = new LinkedHashMap<>(
+				(Map<String, Object>) copy.getOrDefault("mcp_servers", Map.of()));
+		operator.mcpServers().forEach(name -> servers.putIfAbsent(name, Map.of("enabled", false)));
+		if (!servers.isEmpty())
+			copy.put("mcp_servers", servers);
+		String chosenEffort = effort != null ? effort : operator.defaultEffort();
+		if (chosenEffort != null)
+			copy.put("model_reasoning_effort", chosenEffort);
+		if (operator.defaultServiceTier() != null)
+			copy.put("service_tier", operator.defaultServiceTier());
+		return new AppServerThreadSpec(this.cwd, this.model != null ? this.model : operator.defaultModel(),
+				this.approvalPolicy, this.sandbox, this.developerInstructions, copy);
+	}
+
 	/** Builds a thread specification. */
 	public static final class Builder {
 

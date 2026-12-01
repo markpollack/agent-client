@@ -6,6 +6,7 @@
 package io.github.markpollack.agents.client.acp;
 
 import java.nio.file.Path;
+import java.util.Objects;
 import java.util.Optional;
 
 import com.agentclientprotocol.sdk.spec.AcpSchema;
@@ -22,25 +23,46 @@ import io.github.markpollack.agents.model.AgentOptions;
  * Codex through its app server, one thread per ACP session, in a workspace-write sandbox.
  *
  * <p>
- * Extra instructions become the thread's developer instructions. The app server always
- * loads the operator's Codex configuration, so {@code operatorSettings=false} is refused.
- * Asking before acting turns auto-approve off; each Codex approval request (command, file
- * change, permissions) goes to the ACP client and is accepted or declined on its answer.
+ * Agent Client owns the Codex settings: the model, reasoning effort and executable come
+ * from the {@link CodexSettings} this backend is given. Extra instructions become the
+ * thread's developer instructions. Asking before acting turns auto-approve off; each
+ * Codex approval request (command, file change, permissions) goes to the ACP client and
+ * is accepted or declined on its answer.
+ *
+ * <p>
+ * With {@code operatorSettings=false}, the operator's Codex configuration is kept out of
+ * the thread as far as the app server allows: settings the app did not give fall back to
+ * the account's defaults (model, effort, service tier), the operator's MCP servers are
+ * disabled, and the apps and plugins features are off. The operator's global
+ * {@code AGENTS.md} and exec-policy rules still apply; no per-thread setting turns them
+ * off. The login (for example a ChatGPT sign-in) is unaffected.
  */
 public final class CodexAcpBackend implements AcpBackend {
 
 	private final String executable;
 
-	/** Codex found on the PATH. */
+	private final CodexSettings codex;
+
+	/** Codex found on the PATH, with Codex's own defaults. */
 	public CodexAcpBackend() {
-		this("codex");
+		this(CodexSettings.defaults());
 	}
 
 	/**
 	 * @param executable the Codex executable
 	 */
 	public CodexAcpBackend(String executable) {
-		this.executable = executable;
+		this(new CodexSettings(null, null, Objects.requireNonNull(executable)));
+	}
+
+	/**
+	 * Codex with Agent Client's Codex settings: model, reasoning effort and, when set,
+	 * the executable.
+	 * @param codex the Codex settings
+	 */
+	public CodexAcpBackend(CodexSettings codex) {
+		this.codex = Objects.requireNonNull(codex);
+		this.executable = codex.executable() != null ? codex.executable() : "codex";
 	}
 
 	@Override
@@ -50,9 +72,7 @@ public final class CodexAcpBackend implements AcpBackend {
 
 	@Override
 	public Optional<String> refusal(AcpSessionOptions options) {
-		return Boolean.FALSE.equals(options.operatorSettings())
-				? Optional.of("the Codex app server always loads the operator's Codex configuration")
-				: Optional.empty();
+		return Optional.empty();
 	}
 
 	@Override
@@ -62,6 +82,7 @@ public final class CodexAcpBackend implements AcpBackend {
 			.codexPath(this.executable)
 			.workingDirectory(directory)
 			.sandbox(SandboxMode.WORKSPACE_WRITE)
+			.operatorSettings(!Boolean.FALSE.equals(options.operatorSettings()))
 			.approvals(request -> asker.ask(request.toolName(), title(request), kind(request.kind()), request.params())
 					? AppServerApprovalDecision.ACCEPT : AppServerApprovalDecision.DECLINE, "untrusted")
 			.build();
@@ -85,6 +106,8 @@ public final class CodexAcpBackend implements AcpBackend {
 			.workingDirectory(directory.toString())
 			.systemInstructions(options.extraInstructions())
 			.autoApprove(!Boolean.TRUE.equals(options.askBeforeActing()))
+			.model(this.codex.model())
+			.effort(this.codex.reasoningEffort())
 			.build();
 	}
 

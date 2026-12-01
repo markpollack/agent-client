@@ -55,6 +55,8 @@ class CodexAppServerRouteTest {
 			while True:
 			    m = read(); meth = m.get("method"); mid = m.get("id")
 			    if meth == "initialize": out({"id": mid, "result": {"userAgent": "fake/0.166.0"}})
+			    elif meth == "model/list": out({"id": mid, "result": {"data": [{"id": "other", "isDefault": False}, {"id": "account-default", "isDefault": True, "defaultReasoningEffort": "low", "defaultServiceTier": "flex"}]}})
+			    elif meth == "config/read": out({"id": mid, "result": {"config": {"mcp_servers": {"operator_repl": {}, "docs": {}}}}})
 			    elif meth in ("thread/start", "thread/resume"):
 			        policy = m["params"]["approvalPolicy"]
 			        out({"id": mid, "result": {"thread": {"id": m["params"].get("threadId", "thread-7")}}})
@@ -278,6 +280,55 @@ class CodexAppServerRouteTest {
 	}
 
 	@Test
+	void withoutOperatorSettingsTheThreadGetsTheAccountDefaultsAndNoOperatorServers() throws Exception {
+		var servers = Map.<String, io.github.markpollack.agents.model.mcp.McpServerDefinition>of("docs",
+				new io.github.markpollack.agents.model.mcp.McpServerDefinition.StdioDefinition("docs-mcp", List.of(),
+						Map.of()));
+		try (var client = AgentClient.builder(provider().operatorSettings(false).build()).build()) {
+			var session = client.sessions()
+				.create(s -> s.workingDirectory(this.home).options(options().mcpServerDefinitions(servers).build()));
+			assertThat(session.goal("go").runAsync().result(Duration.ofSeconds(10)).getResult())
+				.isEqualTo("answer:go:1:none");
+			session.close();
+		}
+		assertThat(record()).extracting(m -> m.path("method").asText(""))
+			.containsSubsequence("initialize", "model/list", "config/read", "thread/start");
+		var start = first("thread/start");
+		assertThat(start.at("/params/model").asText()).isEqualTo("account-default");
+		assertThat(start.at("/params/config/model_reasoning_effort").asText()).isEqualTo("low");
+		assertThat(start.at("/params/config/service_tier").asText()).isEqualTo("flex");
+		assertThat(start.at("/params/config/features/apps").asBoolean(true)).isFalse();
+		assertThat(start.at("/params/config/features/plugins").asBoolean(true)).isFalse();
+		assertThat(start.at("/params/config/mcp_servers/operator_repl/enabled").asBoolean(true)).isFalse();
+		assertThat(start.at("/params/config/mcp_servers/docs/command").asText()).isEqualTo("docs-mcp");
+	}
+
+	@Test
+	void withoutOperatorSettingsTheSessionsOwnModelAndEffortStay() throws Exception {
+		try (var client = AgentClient.builder(provider().operatorSettings(false).build()).build()) {
+			var session = client.sessions()
+				.create(s -> s.workingDirectory(this.home).options(options().model("mine").effort("high").build()));
+			session.goal("go").runAsync().result(Duration.ofSeconds(10));
+			session.close();
+		}
+		var start = first("thread/start");
+		assertThat(start.at("/params/model").asText()).isEqualTo("mine");
+		assertThat(start.at("/params/config/model_reasoning_effort").asText()).isEqualTo("high");
+		assertThat(first("turn/start").at("/params/effort").asText()).isEqualTo("high");
+	}
+
+	@Test
+	void byDefaultTheOperatorsSettingsApplyAndNothingIsRead() throws Exception {
+		try (var client = AgentClient.builder(provider().build()).build()) {
+			var session = client.sessions().create(s -> s.workingDirectory(this.home).options(options().build()));
+			session.goal("go").runAsync().result(Duration.ofSeconds(10));
+			session.close();
+		}
+		assertThat(record()).extracting(m -> m.path("method").asText("")).doesNotContain("model/list", "config/read");
+		assertThat(first("thread/start").at("/params/config").isMissingNode()).isTrue();
+	}
+
+	@Test
 	void aFailedTurnIsAnUnsuccessfulResponse() throws Exception {
 		Files.writeString(this.home.resolve("mode"), "fail");
 		try (var client = AgentClient.builder(provider().build()).build()) {
@@ -330,7 +381,8 @@ class CodexAppServerRouteTest {
 				.isEqualTo("answer:x:1:none");
 			session.close();
 		}
-		var settings = new CodexAppServerSettings("codex", this.home, SandboxMode.READ_ONLY, null, "untrusted", false);
+		var settings = new CodexAppServerSettings("codex", this.home, SandboxMode.READ_ONLY, null, "untrusted", false,
+				true);
 		assertThatThrownBy(() -> settings.timeout(options().timeout(Duration.ZERO).build()))
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThat(settings.timeout(DefaultAgentOptions.builder().build())).isEqualTo(Duration.ofMinutes(10));

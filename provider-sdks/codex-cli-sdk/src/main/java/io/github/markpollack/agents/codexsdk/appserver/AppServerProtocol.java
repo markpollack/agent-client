@@ -34,6 +34,14 @@ public final class AppServerProtocol {
 	/** Client to server: interrupt a running turn. */
 	public static final String TURN_INTERRUPT = "turn/interrupt";
 
+	/** Client to server: the models the account can use, with its default. */
+	public static final String MODEL_LIST = "model/list";
+
+	/**
+	 * Client to server: the effective configuration, as loaded from the operator's files.
+	 */
+	public static final String CONFIG_READ = "config/read";
+
 	/** Server to client: a command needs approval. */
 	public static final String COMMAND_APPROVAL = "item/commandExecution/requestApproval";
 

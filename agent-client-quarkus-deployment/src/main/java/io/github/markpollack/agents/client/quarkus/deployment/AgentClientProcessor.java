@@ -22,13 +22,16 @@ import org.eclipse.microprofile.config.ConfigProvider;
  * Registers the Agent Client beans: the {@code AgentClient.Builder} producer, and the
  * producer of each lifecycle provider whose module is on the application's classpath and
  * whose build-time property {@code agent-client.lifecycle.<provider>.enabled} is
- * {@code true}.
+ * {@code true}, and the route layer's settings producer when {@code agent-client-acp} is
+ * on the classpath.
  */
 class AgentClientProcessor {
 
 	private static final String FEATURE = "agent-client";
 
 	private static final String PRODUCERS = "io.github.markpollack.agents.client.quarkus.";
+
+	private static final String ROUTE_SETTINGS = "io.github.markpollack.agents.client.acp.AcpRouteSettings";
 
 	/**
 	 * Each lifecycle producer, keyed by the provider class it needs at runtime. Both are
@@ -60,6 +63,19 @@ class AgentClientProcessor {
 				QuarkusClassLoader::isClassPresentAtRuntime)) {
 			beans.produce(AdditionalBeanBuildItem.builder().addBeanClasses(producer).setUnremovable().build());
 		}
+		for (String producer : routeProducers(QuarkusClassLoader::isClassPresentAtRuntime)) {
+			beans.produce(AdditionalBeanBuildItem.builder().addBeanClasses(producer).setUnremovable().build());
+		}
+	}
+
+	/**
+	 * The route layer's producer, when {@code agent-client-acp} is on the application's
+	 * classpath. {@code agent-client.acp.cli} is required when its settings are injected.
+	 * @param present whether a class is on the application's runtime classpath
+	 * @return the producer class name, or nothing
+	 */
+	static List<String> routeProducers(Predicate<String> present) {
+		return present.test(ROUTE_SETTINGS) ? List.of(PRODUCERS + "AcpRouteProducer") : List.of();
 	}
 
 	/**

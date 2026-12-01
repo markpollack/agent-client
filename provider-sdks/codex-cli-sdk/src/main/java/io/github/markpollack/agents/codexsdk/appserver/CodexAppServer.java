@@ -13,6 +13,7 @@ import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -161,6 +162,37 @@ public final class CodexAppServer implements AutoCloseable {
 		JsonNode result = request(AppServerProtocol.THREAD_RESUME, AppServerMessages.threadResume(threadId, spec),
 				REQUEST_TIMEOUT);
 		return threadId(result);
+	}
+
+	/**
+	 * What keeping the operator's configuration out of a thread needs: the account's
+	 * default model, effort and service tier, and the names of the MCP servers the
+	 * operator configured. Reads names only, never configuration values.
+	 * @param cwd the directory the thread will run in, for project configuration layers
+	 * @return the defaults and server names
+	 * @see AppServerThreadSpec#withoutOperatorSettings(AppServerOperatorConfig, String)
+	 */
+	public AppServerOperatorConfig operatorConfig(Path cwd) {
+		JsonNode models = request(AppServerProtocol.MODEL_LIST, AppServerMessages.modelList(), REQUEST_TIMEOUT);
+		JsonNode chosen = null;
+		for (JsonNode model : models.path("data")) {
+			if (model.path("isDefault").asBoolean(false)) {
+				chosen = model;
+				break;
+			}
+		}
+		JsonNode config = request(AppServerProtocol.CONFIG_READ, AppServerMessages.configRead(cwd), REQUEST_TIMEOUT);
+		var servers = new ArrayList<String>();
+		config.path("config").path("mcp_servers").fieldNames().forEachRemaining(servers::add);
+		return new AppServerOperatorConfig(text(chosen, "id"), text(chosen, "defaultReasoningEffort"),
+				text(chosen, "defaultServiceTier"), servers);
+	}
+
+	private static String text(JsonNode node, String field) {
+		if (node == null)
+			return null;
+		JsonNode value = node.path(field);
+		return value.isTextual() ? value.asText() : null;
 	}
 
 	private static String threadId(JsonNode result) {

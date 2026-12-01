@@ -13,6 +13,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import com.agentclientprotocol.sdk.spec.AcpSchema;
+import io.github.markpollack.agents.client.DefaultAgentOptions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -136,10 +137,6 @@ class AcpRoutesTest {
 			.hasMessageContaining("JAVA_ADAPTER: fake keeps operator settings out")
 			.hasMessageContaining("NATIVE: not offered for claude");
 		assertThat(this.backend.sessions).hasValue(0);
-		assertThatThrownBy(() -> AcpRoutes.connect(AcpRouteRequest.builder("codex")
-			.routes(AcpRoute.JAVA_ADAPTER)
-			.options(AcpSessionOptions.builder().operatorSettings(false).build())
-			.build())).hasMessageContaining("always loads the operator's Codex configuration");
 		assertThatThrownBy(() -> AcpRoutes.connect(AcpRouteRequest.builder("grok")
 			.routes(AcpRoute.NATIVE)
 			.options(AcpSessionOptions.builder().askBeforeActing(true).build())
@@ -242,8 +239,19 @@ class AcpRoutesTest {
 		var codex = new CodexAcpBackend();
 		assertThat(codex.name()).isEqualTo("codex");
 		assertThat(codex.refusal(AcpSessionOptions.builder().operatorSettings(true).build())).isEmpty();
+		assertThat(codex.refusal(AcpSessionOptions.builder().operatorSettings(false).build())).isEmpty();
 		assertThat(codex.options(this.workspace, AcpSessionOptions.defaults()).isAutoApprove()).isTrue();
+		assertThat(codex.options(this.workspace, AcpSessionOptions.defaults()).getModel()).isNull();
 		assertThat(codex.provider(this.workspace, ask, new AcpPermissionAsker("s"))).isNotNull();
+		assertThat(codex.provider(this.workspace, AcpSessionOptions.builder().operatorSettings(false).build(),
+				new AcpPermissionAsker("s")))
+			.isNotNull();
+		var configured = new CodexAcpBackend(new CodexSettings("gpt-x", "high", "/opt/codex"));
+		var mapped = configured.options(this.workspace, AcpSessionOptions.defaults());
+		assertThat(mapped.getModel()).isEqualTo("gpt-x");
+		assertThat(((DefaultAgentOptions) mapped).getEffort()).isEqualTo("high");
+		assertThat(new CodexAcpBackend("/opt/codex").options(this.workspace, AcpSessionOptions.defaults()).getModel())
+			.isNull();
 		assertThat(new AcpPermissionAsker("s").ask("Write", "w", AcpSchema.ToolKind.EDIT, Map.of())).isFalse();
 	}
 

@@ -25,10 +25,12 @@ import io.github.markpollack.agents.model.mcp.McpServerDefinition;
  * policy; without a handler the session is refused before any process starts. System
  * instructions become developer instructions; MCP servers are registered for the thread
  * only; a JSON schema constrains each turn's final message. Max turns, extras and SSE MCP
- * servers have no app-server form and are refused.
+ * servers have no app-server form and are refused. With {@code operatorSettings} false,
+ * each thread keeps the operator's Codex configuration out as far as the app server
+ * allows (see {@code AppServerThreadSpec.withoutOperatorSettings}).
  */
 record CodexAppServerSettings(String executable, Path directory, SandboxMode sandbox,
-		AppServerApprovalHandler approvals, String askingPolicy, boolean untimed) {
+		AppServerApprovalHandler approvals, String askingPolicy, boolean untimed, boolean operatorSettings) {
 
 	CodexAppServerSettings {
 		Objects.requireNonNull(executable);

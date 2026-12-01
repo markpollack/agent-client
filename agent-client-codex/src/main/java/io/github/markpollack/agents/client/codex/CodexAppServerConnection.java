@@ -32,7 +32,9 @@ final class CodexAppServerConnection implements AgentExecutionProvider.Connectio
 
 	private final boolean retained;
 
-	private final AppServerThreadSpec spec;
+	private final AppServerThreadSpec requested;
+
+	private AppServerThreadSpec spec;
 
 	private final List<CodexAppServer> generations = new ArrayList<>();
 
@@ -52,7 +54,8 @@ final class CodexAppServerConnection implements AgentExecutionProvider.Connectio
 		this.settings = settings;
 		this.options = options;
 		this.retained = retained;
-		this.spec = settings.thread(options);
+		this.requested = settings.thread(options);
+		this.spec = this.requested;
 	}
 
 	/** Start the process and the thread; a failure leaves nothing running. */
@@ -65,6 +68,9 @@ final class CodexAppServerConnection implements AgentExecutionProvider.Connectio
 		this.current = server;
 		this.connectionId = UUID.randomUUID().toString();
 		try {
+			if (!this.settings.operatorSettings())
+				this.spec = this.requested.withoutOperatorSettings(server.operatorConfig(this.requested.cwd()),
+						this.options.getEffort());
 			this.threadId = this.threadId == null ? server.startThread(this.spec)
 					: server.resumeThread(this.threadId, this.spec);
 		}

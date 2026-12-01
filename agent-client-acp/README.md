@@ -34,7 +34,7 @@ connection is refused before any session starts. A set option is never silently 
 | Option | Claude, official Node adapter | Claude, Java adapter | Codex, Java adapter |
 |---|---|---|---|
 | Extra instructions | `_meta.systemPrompt.append` | appended system prompt | developer instructions |
-| Keep the operator's settings out | `_meta.claudeCode.options.settingSources: []` (`true` gives `["user","project","local"]`) | `--setting-sources ""` (`true` gives `user,project,local`) | always loaded by the app server; `false` is refused |
+| Keep the operator's settings out | `_meta.claudeCode.options.settingSources: []` (`true` gives `["user","project","local"]`) | `--setting-sources ""` (`true` gives `user,project,local`) | kept out of the thread as far as the app server allows (below) |
 | Ask before acting | `session/set_mode` `default` (`false` gives `bypassPermissions`) | auto-approve off, plus a pre-tool-use hook bridged to `session/request_permission` | auto-approve off; Codex approvals bridged to `session/request_permission` |
 | Permission requests name their tool | `toolCall.name`, or else `_meta.claudeCode.toolName` | `toolCall.name` (`Write`, `Bash`, ...) | `toolCall.name` (`shell`, `apply_patch`, `permissions`) |
 
@@ -42,6 +42,57 @@ Native ACP CLIs and the official Codex adapter don't have a verified mapping yet
 routes.
 
 Without a `permissions` handler, every permission request is cancelled. Nothing is approved on the caller's behalf.
+
+### Codex: whose settings apply
+
+Agent Client owns Codex's settings on the Java adapter route: give `CodexAcpBackend` a `CodexSettings` with the
+model, reasoning effort and executable (or set `agent-client.codex.*`, below). Unset, Codex chooses.
+
+With `operatorSettings(false)`, the operator's `~/.codex/config.toml` is kept out of each thread as far as the app
+server allows. Checked live on codex-cli 0.166.0 with a ChatGPT sign-in:
+
+| From the operator's configuration | With operator settings kept out |
+|---|---|
+| model, reasoning effort | the app's, else the account's default (`model/list`) |
+| service tier | the model's default tier, when it has one; otherwise the operator's still applies |
+| MCP servers | each one disabled by name (`mcp_servers.<name>.enabled = false`). An empty `mcp_servers` table merges rather than replaces, so it is not used |
+| servers contributed by plugins and apps | removed (`features.apps` and `features.plugins` off) |
+| global `AGENTS.md` (`$CODEX_HOME/AGENTS.md`), exec-policy rules | **still apply**: no per-thread setting turns them off |
+
+The sign-in is not part of the configuration and is unaffected. `project_doc_max_bytes = 0` does not remove the global
+`AGENTS.md`, so it is not used either.
+
+## Configuration: one property chooses the CLI
+
+`AcpRouteSettings` reads the same property names in Spring Boot, Quarkus and Micronaut:
+
+| Property | Meaning |
+|---|---|
+| `agent-client.acp.cli` | `claude`, `codex` or `grok`. Required; without it no settings bean is created (Quarkus: injecting it fails with this message) |
+| `agent-client.acp.routes` | routes to try, in order: `java-adapter`, `official-adapter`, `native` (default: all three) |
+| `agent-client.acp.extra-instructions` | appended to the agent's system prompt |
+| `agent-client.acp.operator-settings` | `false` keeps the operator's CLI settings out |
+| `agent-client.acp.ask-before-acting` | `true` asks the client before the agent acts |
+| `agent-client.codex.model`, `agent-client.codex.reasoning-effort`, `agent-client.codex.executable-path` | Codex on the Java adapter route |
+
+Inject the settings and add what only the application knows:
+
+```java
+@Autowired AcpRouteSettings settings;      // Spring Boot; @Inject in Quarkus and Micronaut
+
+try (var agent = AcpRoutes.connect(settings.request()
+        .workingDirectory(workspace)
+        .sessionUpdates(notification -> forward(notification.update()))
+        .permissions(request -> askAPerson(request))
+        .build())) {
+    agent.prompt("Summarise claim 42");
+}
+```
+
+Switching the application from Claude Code to Codex is `agent-client.acp.cli=codex`. Spring Boot creates the bean
+through `AcpRouteAutoConfiguration`; Quarkus through `AcpRouteProducer`, registered when this module is on the
+classpath; Micronaut through `AcpRouteFactory`. Outside a framework, `AcpRouteSettings.from(name -> ...)` reads any
+property source.
 
 ## The Java adapter
 
@@ -61,7 +112,11 @@ checks the normalized behaviour itself:
 - a session that asks before acting doesn't write when the answer is no, and every request names its tool;
 - extra instructions apply;
 - a workspace `CLAUDE.md` doesn't apply when the operator's settings are kept out, and does apply on the Node route
-  when they're let in.
+  when they're let in;
+- Codex runs on the Java adapter with the operator's settings kept out.
+
+`AppServerOperatorSettingsIT` in `codex-cli-sdk` checks, against the installed Codex, which of the operator's
+settings a thread gets with and without them kept out.
 
 All of these are live and run on the existing `claude` and `codex` logins. Run the Claude ones through
 `~/scripts/claude-run.sh` from inside a Claude Code session. To run them on a schedule against new CLI releases,

@@ -5,6 +5,7 @@
 
 package io.github.markpollack.agents.codexsdk.appserver;
 
+import java.nio.file.Path;
 import java.util.Map;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -51,6 +52,19 @@ public final class AppServerMessages {
 		ObjectNode params = threadStart(spec);
 		params.put("threadId", threadId);
 		return params;
+	}
+
+	/** {@code model/list} parameters: the first page, which carries the default. */
+	public static ObjectNode modelList() {
+		return JSON.createObjectNode();
+	}
+
+	/**
+	 * {@code config/read} parameters: the effective configuration as seen from a
+	 * directory.
+	 */
+	public static ObjectNode configRead(Path cwd) {
+		return JSON.createObjectNode().put("cwd", cwd.toString()).put("includeLayers", false);
 	}
 
 	/** {@code turn/start} parameters with one text input. */

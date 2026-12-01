@@ -99,9 +99,17 @@ class NormalizedBehaviourIT {
 
 	@org.junit.jupiter.api.Test
 	void routesThatCannotHonourAnOptionRefuseIt() {
-		assertThatThrownBy(() -> run("codex", AcpRoute.JAVA_ADAPTER,
+		assertThatThrownBy(() -> run("codex", AcpRoute.OFFICIAL_ADAPTER,
 				AcpSessionOptions.builder().operatorSettings(false).build(), "x", true))
 			.isInstanceOf(UnsupportedOperationException.class);
+	}
+
+	@org.junit.jupiter.api.Test
+	void codexRunsWithTheOperatorsSettingsKeptOut() throws Exception {
+		String text = run("codex", AcpRoute.JAVA_ADAPTER,
+				AcpSessionOptions.builder().operatorSettings(false).askBeforeActing(true).build(),
+				"Reply with the single word PONG and nothing else.", true);
+		assertThat(text).contains("PONG");
 	}
 
 }

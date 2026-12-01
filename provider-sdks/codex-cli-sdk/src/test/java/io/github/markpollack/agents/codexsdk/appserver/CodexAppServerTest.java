@@ -63,6 +63,12 @@ class CodexAppServerTest {
 			    meth = m.get("method"); mid = m.get("id")
 			    if meth == "initialize":
 			        out({"id": mid, "result": {"userAgent": "fake/0.166.0"}})
+			    elif meth == "model/list":
+			        data = [] if mode == "no-default" else [{"id": "a", "isDefault": False}, {"id": "b", "isDefault": True, "defaultReasoningEffort": "low", "defaultServiceTier": None}]
+			        out({"id": mid, "result": {"data": data}})
+			    elif meth == "config/read":
+			        cfg = {} if mode == "no-default" else {"mcp_servers": {"node_repl": {"command": "secret-value"}}}
+			        out({"id": mid, "result": {"config": cfg}})
 			    elif meth in ("thread/start", "thread/resume"):
 			        out({"id": mid, "result": {"thread": {"id": m["params"].get("threadId", T)}}})
 			    elif meth == "turn/start":
@@ -206,6 +212,52 @@ class CodexAppServerTest {
 		server.close();
 		assertThat(server.terminated()).isTrue();
 		assertThat(children).noneMatch(ProcessHandle::isAlive);
+	}
+
+	@Test
+	void theOperatorConfigNamesTheAccountDefaultAndTheOperatorsServers() throws Exception {
+		try (var server = start("ok", null)) {
+			var operator = server.operatorConfig(this.dir);
+			assertThat(operator).isEqualTo(new AppServerOperatorConfig("b", "low", null, List.of("node_repl")));
+		}
+		var sent = received();
+		assertThat(sent).filteredOn(m -> "config/read".equals(m.path("method").asText()))
+			.singleElement()
+			.satisfies(m -> assertThat(m.at("/params/cwd").asText()).isEqualTo(this.dir.toString()));
+	}
+
+	@Test
+	void anAccountWithoutADefaultLeavesTheModelUnset() throws Exception {
+		try (var server = start("no-default", null)) {
+			assertThat(server.operatorConfig(this.dir))
+				.isEqualTo(new AppServerOperatorConfig(null, null, null, List.of()));
+		}
+	}
+
+	@Test
+	void withoutOperatorSettingsKeepsTheAppsOwnSettingsAndDisablesTheOperatorsServers() {
+		var spec = AppServerThreadSpec.builder(this.dir)
+			.model("mine")
+			.config("features", Map.of("other", true))
+			.mcpStdioServer("node_repl", "app-repl", List.of(), Map.of())
+			.build()
+			.withoutOperatorSettings(new AppServerOperatorConfig("b", "low", "flex", List.of("node_repl", "docs")),
+					"high");
+		assertThat(spec.model()).isEqualTo("mine");
+		assertThat(spec.config()).containsEntry("model_reasoning_effort", "high")
+			.containsEntry("service_tier", "flex")
+			.containsEntry("features", Map.of("other", true, "apps", false, "plugins", false))
+			.containsEntry("mcp_servers",
+					Map.of("node_repl", Map.of("command", "app-repl"), "docs", Map.of("enabled", false)));
+	}
+
+	@Test
+	void withoutOperatorSettingsAndNoDefaultsSetsOnlyTheFeatures() {
+		var spec = AppServerThreadSpec.builder(this.dir)
+			.build()
+			.withoutOperatorSettings(new AppServerOperatorConfig(null, null, null, List.of()), null);
+		assertThat(spec.model()).isNull();
+		assertThat(spec.config()).containsOnlyKeys("features");
 	}
 
 	@Test

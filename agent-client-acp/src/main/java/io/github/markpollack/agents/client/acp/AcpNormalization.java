@@ -32,8 +32,9 @@ import com.agentclientprotocol.sdk.spec.AcpSchema;
  * <td>operator settings</td>
  * <td>{@code _meta.claudeCode.options.settingSources}: {@code []} or
  * {@code ["user","project","local"]}</td>
- * <td>Claude: always kept out, so {@code true} is refused; Codex: always loaded, so
- * {@code false} is refused</td>
+ * <td>Claude: {@code --setting-sources ""} or {@code user,project,local}; Codex: kept out
+ * of the thread as far as the app server allows (account defaults, operator MCP servers
+ * disabled, apps and plugins off; the global {@code AGENTS.md} still applies)</td>
  * </tr>
  * <tr>
  * <td>ask before acting</td>

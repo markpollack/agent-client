@@ -29,6 +29,12 @@ class LifecycleProducersSelectionTest {
 	}
 
 	@Test
+	void theRouteProducerIsRegisteredOnlyWithTheRouteLayerPresent() {
+		assertThat(AgentClientProcessor.routeProducers(name -> true)).containsExactly(PRODUCERS + "AcpRouteProducer");
+		assertThat(AgentClientProcessor.routeProducers(name -> false)).isEmpty();
+	}
+
+	@Test
 	void everyEnabledAndPresentProviderIsRegistered() {
 		assertThat(AgentClientProcessor.lifecycleProducers(key -> true, name -> true)).containsExactly(
 				PRODUCERS + "AntigravityLifecycleProducer", PRODUCERS + "ClaudeLifecycleProducer",

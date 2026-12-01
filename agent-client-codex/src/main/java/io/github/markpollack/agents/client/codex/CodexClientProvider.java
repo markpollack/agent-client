@@ -38,7 +38,7 @@ public final class CodexClientProvider implements AgentExecutionProvider {
 	private CodexClientProvider(Builder builder) {
 		this.route = builder.route;
 		this.appServer = new CodexAppServerSettings(builder.executable, builder.directory.toAbsolutePath().normalize(),
-				builder.sandbox, builder.approvals, builder.askingPolicy, builder.untimed);
+				builder.sandbox, builder.approvals, builder.askingPolicy, builder.untimed, builder.operatorSettings);
 		this.configuration = new CodexConfiguration(builder.executable, builder.directory, builder.sessions,
 				builder.capture, builder.version, builder.sandbox, builder.skipGitCheck, builder.captureObserver,
 				builder.untimed);
@@ -108,6 +108,8 @@ public final class CodexClientProvider implements AgentExecutionProvider {
 		private AppServerApprovalHandler approvals;
 
 		private String askingPolicy = "untrusted";
+
+		private boolean operatorSettings = true;
 
 		/** Package-private test seam: observe each dispatched turn's capture handle. */
 		Builder captureObserver(java.util.function.Consumer<CodexWitness> observer) {
@@ -188,6 +190,19 @@ public final class CodexClientProvider implements AgentExecutionProvider {
 				throw new IllegalArgumentException("Ask on untrusted or on-request");
 			this.approvals = Objects.requireNonNull(handler);
 			this.askingPolicy = askOn;
+			return this;
+		}
+
+		/**
+		 * App-server route: whether the operator's own Codex configuration applies (the
+		 * default). False keeps it out of each thread as far as the app server allows:
+		 * the account's default model and effort unless the session sets them, the
+		 * operator's MCP servers disabled, and the apps and plugins features off. The
+		 * operator's global {@code AGENTS.md} and exec-policy rules still apply. The
+		 * login is unaffected.
+		 */
+		public Builder operatorSettings(boolean apply) {
+			this.operatorSettings = apply;
 			return this;
 		}
 

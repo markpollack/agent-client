@@ -92,6 +92,23 @@ class MicronautAgentClientTest {
 	}
 
 	@Test
+	void theRouteSettingsComeFromTheSharedPropertiesWhenACliIsSet() {
+		try (var context = ApplicationContext
+			.run(Map.of("agent-client.acp.cli", "codex", "agent-client.acp.routes", "java-adapter",
+					"agent-client.acp.ask-before-acting", "true", "agent-client.codex.reasoning-effort", "low"))) {
+			var settings = context.getBean(io.github.markpollack.agents.client.acp.AcpRouteSettings.class);
+			assertThat(settings.cli()).isEqualTo("codex");
+			assertThat(settings.routes())
+				.containsExactly(io.github.markpollack.agents.client.acp.AcpRoute.JAVA_ADAPTER);
+			assertThat(settings.options().askBeforeActing()).isTrue();
+			assertThat(settings.codex().reasoningEffort()).isEqualTo("low");
+		}
+		try (var context = ApplicationContext.run(Map.of("agent-client.acp.routes", "native"))) {
+			assertThat(context.findBean(io.github.markpollack.agents.client.acp.AcpRouteSettings.class)).isEmpty();
+		}
+	}
+
+	@Test
 	void codexAndAntigravityProvidersAreCreatedWithTheirDefaults() {
 		try (var context = ApplicationContext.run(Map.of("agent-client.lifecycle.codex.enabled", "true"))) {
 			assertThat(context.getBean(AgentApi.class)).isInstanceOf(CodexClientProvider.class);
