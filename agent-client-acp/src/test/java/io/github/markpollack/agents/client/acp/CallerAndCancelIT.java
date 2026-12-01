@@ -63,10 +63,8 @@ class CallerAndCancelIT {
 	@ValueSource(strings = { "claude", "codex" })
 	void cancellingMidTurnEndsItAsCancelled(String cli) throws Exception {
 		var stop = new CancellationSignal();
-		try (var connection = AcpRoutes.connect(AcpRouteRequest.builder(cli)
-			.routes(AcpRoute.JAVA_ADAPTER)
-			.workingDirectory(this.workspace)
-			.build())) {
+		try (var connection = AcpRoutes.connect(
+				AcpRouteRequest.builder(cli).routes(AcpRoute.JAVA_ADAPTER).workingDirectory(this.workspace).build())) {
 			// The Java Claude route streams whole messages, not tokens, so a long answer
 			// sends nothing until it ends: cancel on a timer, well inside the turn.
 			var canceller = Thread.ofVirtual().start(() -> {

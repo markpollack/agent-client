@@ -14,6 +14,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.agentclientprotocol.sdk.agent.AcpAgent;
@@ -24,6 +25,8 @@ import com.agentclientprotocol.sdk.spec.AcpCaller;
 import com.agentclientprotocol.sdk.spec.AcpSchema;
 import io.github.markpollack.agents.client.AgentClient;
 import io.github.markpollack.agents.client.AgentClientEvent;
+import io.github.markpollack.agents.client.AgentClientResponse;
+import io.github.markpollack.agents.client.AgentExecution;
 import io.github.markpollack.agents.client.AgentExecutionException;
 import io.github.markpollack.agents.client.AgentSession;
 import io.github.markpollack.agents.client.EventKind;
@@ -62,6 +65,12 @@ public final class AgentClientAcpAgent implements AutoCloseable {
 
 	/** How long a turn waits for its last progress events after its result. */
 	private static final Duration DRAIN = Duration.ofSeconds(5);
+
+	/**
+	 * How long a cancelled turn waits for its execution to stop before it answers, so the
+	 * session is ready for the next prompt.
+	 */
+	private static final Duration STOP_WAIT = Duration.ofSeconds(30);
 
 	/** Permission requests wait for a person, so requests to the client may take long. */
 	private static final Duration CLIENT_REQUEST_TIMEOUT = Duration.ofMinutes(30);
@@ -169,13 +178,34 @@ public final class AgentClientAcpAgent implements AutoCloseable {
 			.onEvent(event -> stream(context, event, streamed, outcome))
 			.runAsync();
 		context.onCancel(() -> execution.cancel(true));
-		var response = execution.result();
+		AgentClientResponse response;
+		try {
+			response = execution.result();
+		}
+		catch (CancellationException ex) {
+			awaitStopped(execution, request.sessionId());
+			throw ex;
+		}
 		if (!outcome.await(DRAIN.toMillis(), TimeUnit.MILLISECONDS))
 			logger.debug("Progress for session {} still draining after {}", request.sessionId(), DRAIN);
 		String result = response.getResult();
 		if (!streamed.get() && result != null && !result.isBlank())
 			context.sendMessage(result);
 		return context.isCancelled() ? AcpSchema.PromptResponse.cancelled() : AcpSchema.PromptResponse.endTurn();
+	}
+
+	/**
+	 * A cancelled execution's result arrives as soon as it is cancelled, while the
+	 * provider may still be stopping; the session takes the next prompt only once it has
+	 * stopped.
+	 */
+	private static void awaitStopped(AgentExecution execution, String sessionId) throws InterruptedException {
+		try {
+			execution.awaitTermination(STOP_WAIT);
+		}
+		catch (TimeoutException ex) {
+			logger.warn("Cancelled turn in session {} still stopping after {}", sessionId, STOP_WAIT);
+		}
 	}
 
 	private static void stream(SyncPromptContext context, AgentClientEvent event, AtomicBoolean streamed,

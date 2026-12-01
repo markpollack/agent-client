@@ -39,6 +39,9 @@ final class FakeBackend implements AcpBackend {
 	/** Set to make the next turn wait until it is stopped. */
 	volatile CountDownLatch hang;
 
+	/** How long a stopped turn takes to end, as a real CLI does after an interrupt. */
+	volatile Duration stopLag = Duration.ZERO;
+
 	/** The caller of the last turn that asked, as the asker reported it. */
 	volatile Optional<AcpCaller> lastTurnCaller = Optional.empty();
 
@@ -106,6 +109,7 @@ final class FakeBackend implements AcpBackend {
 
 							@Override
 							public void stop(boolean mayInterruptIfRunning) {
+								lag(stopLag);
 								stopped.countDown();
 							}
 						};
@@ -125,6 +129,15 @@ final class FakeBackend implements AcpBackend {
 				Map.of("file_path", "notes.txt"));
 		this.lastAnsweredBy = answer.answeredBy();
 		return answer.allowed() ? "allowed" : "denied";
+	}
+
+	private static void lag(Duration lag) {
+		try {
+			Thread.sleep(lag.toMillis());
+		}
+		catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+		}
 	}
 
 	private static void await(CountDownLatch latch) {

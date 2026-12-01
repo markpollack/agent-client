@@ -132,9 +132,10 @@ class CallerAndCancelTest {
 	}
 
 	@Test
-	void cancelEndsTheTurnAsCancelledAndStopsTheExecution() throws Exception {
+	void cancelEndsTheTurnAsCancelledAndTheNextPromptFindsTheSessionReady() throws Exception {
 		var started = new CountDownLatch(1);
 		this.backend.hang = started;
+		this.backend.stopLag = java.time.Duration.ofMillis(500);
 		var stop = new CancellationSignal();
 		try (var connection = AcpRoutes.connect(request().build())) {
 			var canceller = Thread.ofVirtual().start(() -> {
@@ -153,6 +154,8 @@ class CallerAndCancelTest {
 			});
 			assertThat(connection.prompt("forever again").stopReason()).isEqualTo(AcpSchema.StopReason.CANCELLED);
 			second.join();
+			this.backend.hang = null;
+			assertThat(connection.prompt("note it").stopReason()).isEqualTo(AcpSchema.StopReason.END_TURN);
 		}
 	}
 
