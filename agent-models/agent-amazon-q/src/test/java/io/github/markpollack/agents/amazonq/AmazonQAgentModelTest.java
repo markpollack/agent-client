@@ -35,10 +35,9 @@ class AmazonQAgentModelTest {
 	void sendsDefaultCommandAndMapsProcessResult() throws IOException {
 		var model = new AmazonQAgentModel(client(0), null, null);
 		var response = model.call(AgentTaskRequest.builder("Create café.txt", this.directory).build());
-		assertThat(arguments()).containsExactly("chat", "--model", "amazon-q-developer", "--no-interactive",
-				"--trust-all-tools", "Create café.txt");
+		assertThat(arguments()).containsExactly("chat", "--no-interactive", "--trust-all-tools", "Create café.txt");
 		assertThat(response.getText()).isEqualTo("fixture response\n");
-		assertThat(response.getMetadata().getModel()).isEqualTo("amazon-q-developer");
+		assertThat(response.getMetadata().getModel()).isEmpty();
 		assertThat(response.getMetadata().getSessionId()).isEmpty();
 		assertThat(response.getMetadata().getDuration().toMillis()).isNotNegative();
 		assertThat(response.getMetadata().getProviderFields()).containsEntry("exitCode", 0)

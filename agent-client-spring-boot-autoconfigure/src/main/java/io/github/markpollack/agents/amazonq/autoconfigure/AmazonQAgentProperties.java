@@ -23,7 +23,11 @@ public class AmazonQAgentProperties {
 	/**
 	 * The model to use for Amazon Q.
 	 */
-	private String model = "amazon-q-developer";
+	/**
+	 * Model id. Unset by default, so the CLI uses the model it is configured with; a fixed
+	 * id stops working when the CLI's catalogue or the account's provider changes.
+	 */
+	private String model;
 
 	/**
 	 * Execution timeout.

@@ -23,12 +23,12 @@ import java.lang.annotation.Target;
  * Example:
  *
  * <pre>
- * &#64;ProviderCapability(providers = { Provider.CLAUDE, Provider.CODEX, Provider.GEMINI })
+ * &#64;ProviderCapability(providers = { Provider.CLAUDE, Provider.CODEX, Provider.GROK })
  * void testSimpleFileCreationInNonGitDirectory() { ... }
  *
  * &#64;ProviderCapability(providers = { Provider.CLAUDE })
  * void testSessionResumption() { ... }
- * // Codex/Gemini IT: Assumptions.assumeTrue(false) -> surefire "skipped"
+ * // Codex/Grok IT: Assumptions.assumeTrue(false) -> surefire "skipped"
  * </pre>
  *
  * @author Spring AI Community

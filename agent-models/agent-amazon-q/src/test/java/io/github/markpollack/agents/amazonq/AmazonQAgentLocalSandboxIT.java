@@ -36,7 +36,6 @@ class AmazonQAgentLocalSandboxIT extends AbstractAgentModelTCK {
 
 			// Create agent options
 			AmazonQAgentOptions options = AmazonQAgentOptions.builder()
-				.model("amazon-q-developer")
 				.timeout(Duration.ofMinutes(3))
 				.trustAllTools(true)
 				.build();
@@ -55,7 +54,6 @@ class AmazonQAgentLocalSandboxIT extends AbstractAgentModelTCK {
 	@Override
 	protected AgentOptions createShortTimeoutOptions() {
 		return AmazonQAgentOptions.builder()
-			.model("amazon-q-developer")
 			.timeout(Duration.ofSeconds(10)) // Short timeout for timeout testing
 			.trustAllTools(true)
 			.build();

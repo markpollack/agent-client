@@ -1,4 +1,4 @@
-# Agent Client 1.0.0 (draft)
+# Agent Client 0.90.0 (draft)
 
 **An asynchronous lifecycle API for running agent CLIs: start a turn, wait, cancel, time out, close, and keep a
 recording of every run. Claude Code, Codex and Antigravity run on it today, Claude Code and Codex also as retained
@@ -6,7 +6,8 @@ multi-turn sessions, and each run can be recorded through Agent Journal. Junie a
 on the synchronous route. Also: ACP routes and a Java ACP adapter, Codex through its app server, no Spring AI, and a
 Spring-free core.**
 
-Agent Client moves from 0.32.0 to 1.0.0 with this release. Versions do not follow semantic versioning: a deliberate
+Agent Client moves from 0.32.0 to 0.90.0 with this release, the last line of releases before 1.0. The number is 0.90.0,
+not 0.9.0, so that it sorts after 0.32.0. Versions do not follow semantic versioning: a deliberate
 breaking change moves the major version, and older releases are not maintained. The breaking changes against 0.32.0
 are listed below and were checked with japicmp.
 
@@ -40,22 +41,28 @@ New modules:
 
 ## Provider scope
 
-| Route | Providers in 1.0.0 |
+| Route | Providers in 0.90.0 |
 |-------|--------------------|
 | Lifecycle (asynchronous): `runAsync()`, `AgentExecution`, retained sessions | Claude Code and Codex (one-shot and retained); Antigravity (one-shot only) |
-| Synchronous: `AgentApi` / `AgentModel` | Claude Code, Codex, Antigravity, Junie, Grok, Gemini, Amazon Q, Amp, Qwen Code, SWE-agent |
+| Synchronous: `AgentApi` / `AgentModel` | Claude Code, Codex, Antigravity, Junie, Grok, Amazon Q (Kiro CLI), Amp, Qwen Code |
 | ACP connection by route (`agent-client-acp`) | Claude Code (Java adapter, official Node adapter), Codex (Java adapter on its app server, official `codex-acp`), Grok (native) |
 
 Codex runs through `codex exec` by default; its app server is a second route, chosen by configuration, on both the
 lifecycle and the synchronous route (see Added).
 
-**Junie** is supported in 1.0.0 on the synchronous route over ACP, as it has been since 0.30.0, with its Spring Boot
-starter. Junie on the lifecycle route is not part of 1.0.0. The changes below that touch Junie are shared with other
-providers: auto-configuration moved, unusable MCP servers refused, ACP 0.82.0, and `session/cancel` on timeout. Grok,
-Gemini and the other synchronous providers keep their 0.32.0 behaviour except for the changes listed below.
+**Junie** is supported in 0.90.0 on the synchronous route over ACP, as it has been since 0.30.0, with its Spring Boot
+starter. Junie on the lifecycle route is not part of 0.90.0. The changes below that touch Junie are shared with other
+providers: auto-configuration moved, unusable MCP servers refused, ACP 0.82.0, and `session/cancel` on timeout. Grok
+and the other synchronous providers keep their 0.32.0 behaviour except for the changes listed below.
 
 ## Breaking
 
+- **Gemini CLI and SWE-agent support are removed.** The modules `agent-gemini`, `gemini-cli-sdk`,
+  `agent-starter-gemini`, `agent-swe` and `swe-agent-sdk` are gone, along with `GeminiAgentAutoConfiguration`,
+  `GeminiAgentProperties` (`agent-client.gemini.*`), and `Provider.GEMINI` and `Provider.SWE_AGENT` in `agent-tck`.
+  Google stopped serving Gemini CLI to individual and Google AI Pro/Ultra accounts on 2026-06-18 and moved them to
+  Antigravity CLI; use `agent-antigravity`. SWE-agent was a research harness rather than a CLI people build on. The
+  0.32.0 artifacts stay on Maven Central.
 - **Legacy Claude derived tracing (Journal 1.x) is removed.** `ClaudeAgentModel.Builder.traceDir`, `traceContentMode`
   and `archiveTranscript`; the Claude provider fields `phaseCapture`, `inputTokens`, `outputTokens`, `thinkingTokens`,
   `tracePath`, `transcriptPath` (blocking call and `ClaudeAgentSession.prompt`); the properties
@@ -98,11 +105,6 @@ Gemini and the other synchronous providers keep their 0.32.0 behaviour except fo
 - **ACP 0.82.0; terminal no longer advertised** (`a17b04e9`, `df1e55dc`). `agent-acp` moves from ACP Java SDK 0.17.0 to 0.82.0 and
   depends on `acp-json-jackson2`. The client no longer advertises the `terminal` capability, which it never served. The
   working directory is sent as an absolute path, and the run timeout also bounds `session/prompt`.
-- **Gemini MCP settings no longer touch the workspace** (`b35143af`). MCP servers go in an owner-only system settings
-  file in a private temporary directory, passed as `GEMINI_CLI_SYSTEM_SETTINGS_PATH`, instead of overwriting
-  `<workspace>/.gemini/settings.json`. Client refuses when a system settings file already exists or the variable is
-  set, and a sandbox that cannot see host files refuses MCP servers. `CLITransport.writeMcpSettings` and
-  `cleanupMcpSettings` are removed.
 
 ## API check against 0.32.0 (japicmp)
 
@@ -118,6 +120,9 @@ intended removals above:
 - **Legacy Claude tracing removed:** `ClaudeAgentModel.Builder.traceDir`, `traceContentMode` and `archiveTranscript`, and
   the matching getters and setters on `ClaudeAgentProperties`.
 - **Gemini workspace MCP helpers removed:** `CLITransport.writeMcpSettings` and `cleanupMcpSettings`.
+
+That run predates the removal of the Gemini and SWE-agent modules (see Breaking). Their entries above are
+superseded by the removal of the whole module.
 
 The other 18 published modules reported no incompatible change in that run. A recheck of
 `agent-client-spring-boot-autoconfigure` on 2026-11-17 found one change made after it, with Spring Boot 3.5 support
@@ -136,7 +141,7 @@ One later change, with the Codex app-server route (`ca458060`), changes a signat
 
 The other changes since that run add types and methods only.
 
-japicmp checks signatures only. The behaviour changes above (refused MCP servers, ACP capabilities, Gemini settings)
+japicmp checks signatures only. The behaviour changes above (refused MCP servers, ACP capabilities)
 and the Claude setting sources below are listed by hand.
 
 ## Compatibility
@@ -161,7 +166,7 @@ Against 0.32.0:
 - **The Amp and Codex Spring Boot auto-configurations honour `executable-path`** when they create their client. Before,
   the path reached only the agent options, and an application whose CLI was not on `PATH` failed to start.
 - **Released dependencies:** Claude Agent SDK 1.8.0, Agent Sandbox 1.0.0 and ACP Java SDK 0.82.0.
-- **Gemini and Amazon Q no longer require a `Sandbox` bean.** With Spring Boot, their agents take a `Sandbox` bean
+- **Amazon Q no longer requires a `Sandbox` bean.** With Spring Boot, its agent takes a `Sandbox` bean
   when the application defines one, as the other providers do. Before, an application without a `Sandbox` bean failed
   to start.
 - Public interfaces `AgentClient`, `AgentClient.AgentClientRequestSpec` and `AgentClient.Builder` gained methods with

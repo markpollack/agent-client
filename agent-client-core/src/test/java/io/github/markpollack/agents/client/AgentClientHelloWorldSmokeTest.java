@@ -16,11 +16,7 @@ import org.junit.jupiter.api.io.TempDir;
 import io.github.markpollack.agents.claude.ClaudeAgentModel;
 import io.github.markpollack.agents.claude.ClaudeAgentOptions;
 import io.github.markpollack.claude.agent.sdk.config.ClaudeCliDiscovery;
-import io.github.markpollack.agents.gemini.GeminiAgentModel;
 import io.github.markpollack.sandbox.LocalSandbox;
-import io.github.markpollack.agents.gemini.GeminiAgentOptions;
-import io.github.markpollack.agents.geminisdk.GeminiClient;
-import io.github.markpollack.agents.geminisdk.util.GeminiCliDiscovery;
 import io.github.markpollack.agents.model.AgentApi;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -80,33 +76,8 @@ class AgentClientHelloWorldSmokeTest {
 		System.out.println("Claude response: " + response.getResult());
 	}
 
-	@Test
-	@EnabledIfEnvironmentVariable(named = "GEMINI_API_KEY", matches = ".+")
-	void testGeminiAgentClient() throws Exception {
-		// Skip test if Gemini CLI not available
-		assumeTrue(isGeminiCliAvailable(), "Gemini CLI must be available for this test");
-
-		// Create Gemini agent
-		GeminiAgentOptions options = GeminiAgentOptions.builder()
-			.model("gemini-2.5-flash")
-			.yolo(true) // Bypass permissions for test
-			.build();
-
-		GeminiClient geminiClient = GeminiClient.create();
-		LocalSandbox sandbox = new LocalSandbox(this.tempWorkspace);
-		GeminiAgentModel agentModel = new GeminiAgentModel(geminiClient, options, sandbox);
-
-		// Skip if agent not available
-		assumeTrue(agentModel.isAvailable(), "Gemini agent must be available");
-
-		// Execute hello world test
-		AgentClientResponse response = executeHelloWorldTest(agentModel, "Gemini");
-
-		System.out.println("Gemini response: " + response.getResult());
-	}
-
 	/**
-	 * Common test execution logic for both providers.
+	 * Common test execution logic.
 	 */
 	private AgentClientResponse executeHelloWorldTest(AgentApi agentModel, String providerName) throws Exception {
 		// Create client and execute hello world task
@@ -148,15 +119,6 @@ class AgentClientHelloWorldSmokeTest {
 		try {
 			String discoveredPath = ClaudeCliDiscovery.getDiscoveredPath();
 			return discoveredPath != null;
-		}
-		catch (Exception e) {
-			return false;
-		}
-	}
-
-	private boolean isGeminiCliAvailable() {
-		try {
-			return GeminiCliDiscovery.isGeminiCliAvailable();
 		}
 		catch (Exception e) {
 			return false;

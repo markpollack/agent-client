@@ -42,13 +42,6 @@
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Gemini Agent -->
-        <dependency>
-            <groupId>io.github.markpollack</groupId>
-            <artifactId>agent-gemini</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-
         <!-- Core framework -->
         <dependency>
             <groupId>io.github.markpollack</groupId>

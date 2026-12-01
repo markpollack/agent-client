@@ -16,12 +16,7 @@ import io.github.markpollack.agents.core.AgentRunner;
 import io.github.markpollack.agents.core.LauncherSpec;
 import io.github.markpollack.agents.core.Result;
 import io.github.markpollack.agents.core.SetupContext;
-import io.github.markpollack.agents.gemini.GeminiAgentModel;
-import io.github.markpollack.agents.gemini.GeminiAgentOptions;
-import io.github.markpollack.agents.geminisdk.GeminiClient;
-import io.github.markpollack.agents.geminisdk.util.GeminiCliDiscovery;
 import io.github.markpollack.agents.model.AgentApi;
-import io.github.markpollack.sandbox.LocalSandbox;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -122,8 +117,6 @@ public class HelloWorldAgentAIRunner implements AgentRunner {
 			switch (provider.toLowerCase()) {
 				case "claude":
 					return createClaudeAgent(workingDirectory);
-				case "gemini":
-					return createGeminiAgent(workingDirectory);
 				default:
 					log.error("Unknown provider: {}", provider);
 					return null;
@@ -150,34 +143,8 @@ public class HelloWorldAgentAIRunner implements AgentRunner {
 		return ClaudeAgentModel.builder().workingDirectory(workingDirectory).defaultOptions(options).build();
 	}
 
-	private AgentApi createGeminiAgent(Path workingDirectory) {
-		// Check if Gemini CLI is available
-		if (!isGeminiCliAvailable()) {
-			log.warn("Gemini CLI not available");
-			return null;
-		}
-
-		GeminiAgentOptions options = GeminiAgentOptions.builder()
-			.model("gemini-2.5-flash")
-			.yolo(true) // Bypass permissions for automated execution
-			.build();
-
-		GeminiClient geminiClient = GeminiClient.create();
-		LocalSandbox sandbox = new LocalSandbox(workingDirectory);
-		return new GeminiAgentModel(geminiClient, options, sandbox);
-	}
-
 	private boolean isClaudeCliAvailable() {
 		return ClaudeCliDiscovery.isClaudeCliAvailable();
-	}
-
-	private boolean isGeminiCliAvailable() {
-		try {
-			return GeminiCliDiscovery.isGeminiCliAvailable();
-		}
-		catch (Exception e) {
-			return false;
-		}
 	}
 
 }

@@ -19,7 +19,7 @@ class QwenCodeAgentOptionsTest {
 	void defaultOptionsShouldHaveExpectedValues() {
 		QwenCodeAgentOptions options = QwenCodeAgentOptions.builder().build();
 
-		assertThat(options.getModel()).isEqualTo("qwen3-coder");
+		assertThat(options.getModel()).isNull();
 		assertThat(options.getTimeout()).isEqualTo(Duration.ofMinutes(10));
 		assertThat(options.isYolo()).isTrue();
 		assertThat(options.getExecutablePath()).isNull();

@@ -172,7 +172,7 @@ public class QwenCodeAgentModel implements AgentModel {
 				new AgentGenerationMetadata("SUCCESS", Map.of("model", model != null ? model : "")));
 
 		AgentResponseMetadata metadata = AgentResponseMetadata.builder()
-			.model(model != null ? model : "qwen3-coder")
+			.model(model)
 			.duration(duration)
 			.build();
 
@@ -183,7 +183,7 @@ public class QwenCodeAgentModel implements AgentModel {
 		AgentGeneration generation = new AgentGeneration(ex.getMessage(),
 				new AgentGenerationMetadata("ERROR", Map.of("exception", ex.getClass().getSimpleName())));
 
-		AgentResponseMetadata metadata = AgentResponseMetadata.builder().model("qwen3-coder").build();
+		AgentResponseMetadata metadata = AgentResponseMetadata.builder().build();
 
 		return new AgentResponse(List.of(generation), metadata);
 	}

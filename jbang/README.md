@@ -52,7 +52,6 @@ jbang agents@springai hello-world path=myfile.txt content="Hello World!"
 
 # AI-powered Hello World examples (requires API keys)
 jbang agents@springai hello-world-agent-ai path=greeting.txt content="a creative message" provider=claude
-jbang agents@springai hello-world-agent-ai path=ai-info.txt content="information about AI agents" provider=gemini
 
 # Using default content (agent provides defaults)
 jbang agents@springai hello-world path=myfile.txt
@@ -107,7 +106,7 @@ Priority order for runspec files:
 
 Currently supported agents:
 - `hello-world` - Creates files with specified content (static/deterministic)
-- `hello-world-agent-ai` - **AI-powered** file creation using Claude Code or Gemini CLI
+- `hello-world-agent-ai` - **AI-powered** file creation using Claude Code
 - `coverage` - Code coverage analysis (work in progress)
 
 ### Requirements

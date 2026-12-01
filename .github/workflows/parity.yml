@@ -1,5 +1,5 @@
 # Provider Parity Matrix
-# Runs ProviderParityTCK scenarios across Claude, Codex, Gemini, and Junie
+# Runs ProviderParityTCK scenarios across Claude, Codex and Junie
 # to catch behavioral parity regressions (e.g., Codex skipGitCheck issue)
 #
 # A dispatched run doubles as the latest-CLI drift canary: the CLIs are installed
@@ -50,12 +50,6 @@ jobs:
             report: agent-models/agent-codex/target/surefire-reports/TEST-io.github.markpollack.agents.codex.CodexProviderParityIT.xml
             cli-install: npm install -g @openai/codex
             secret-env: OPENAI_API_KEY
-          - name: gemini
-            module: agent-models/agent-gemini
-            test-class: GeminiProviderParityIT
-            report: agent-models/agent-gemini/target/surefire-reports/TEST-io.github.markpollack.agents.gemini.GeminiProviderParityIT.xml
-            cli-install: npm install -g @google/gemini-cli
-            secret-env: GEMINI_API_KEY
           - name: junie
             module: agent-models/agent-junie
             test-class: JunieProviderParityIT
@@ -111,8 +105,6 @@ jobs:
           # CodexProviderParityIT gates on it, but without this line Codex reaches
           # the Responses API unauthenticated and every behavioral scenario 401s.
           CODEX_API_KEY: ${{ secrets.OPENAI_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GOOGLE_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           # Junie reads its own credential from the environment rather than from an
           # interactively cached login, which is the whole reason it can have a row here.
           JUNIE_API_KEY: ${{ secrets.JUNIE_API_KEY }}

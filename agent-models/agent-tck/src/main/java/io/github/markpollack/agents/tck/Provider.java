@@ -45,8 +45,6 @@ public final class Provider {
 
 	public static final String CODEX = "CODEX";
 
-	public static final String GEMINI = "GEMINI";
-
 	public static final String AMAZON_Q = "AMAZON_Q";
 
 	public static final String AMP = "AMP";
@@ -56,8 +54,6 @@ public final class Provider {
 	public static final String GROK = "GROK";
 
 	public static final String ANTIGRAVITY = "ANTIGRAVITY";
-
-	public static final String SWE_AGENT = "SWE_AGENT";
 
 	public static final String JUNIE = "JUNIE";
 

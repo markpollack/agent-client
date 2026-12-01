@@ -28,9 +28,6 @@ import io.github.markpollack.agents.claude.ClaudeAgentOptions;
 import io.github.markpollack.agents.codex.CodexAgentModel;
 import io.github.markpollack.agents.codex.CodexAgentOptions;
 import io.github.markpollack.agents.codexsdk.CodexClient;
-import io.github.markpollack.agents.gemini.GeminiAgentModel;
-import io.github.markpollack.agents.gemini.GeminiAgentOptions;
-import io.github.markpollack.agents.geminisdk.GeminiClient;
 import io.github.markpollack.agents.model.AgentApi;
 import io.github.markpollack.sandbox.LocalSandbox;
 import org.zeroturnaround.exec.ProcessExecutor;
@@ -190,53 +187,6 @@ class AgentClientJsonSchemaIT {
 			AgentClientResponse response = this.client.goal(FRUIT_PROMPT).jsonSchema(FRUIT_SCHEMA).run();
 
 			assertValidFruitResponse(response, "Codex");
-		}
-
-	}
-
-	// ── Gemini ──────────────────────────────────────────────────────────────
-
-	@Nested
-	@DisplayName("Gemini — jsonSchema via prompt embedding + -o json (Tier 2)")
-	class Gemini {
-
-		@TempDir
-		Path tempDir;
-
-		private AgentClient client;
-
-		@BeforeEach
-		void setUp() throws IOException {
-			assumeTrue(isCliAvailable("gemini"), "Gemini CLI must be available");
-
-			String apiKey = System.getenv("GEMINI_API_KEY");
-			assumeTrue(apiKey != null && !apiKey.isBlank(), "GEMINI_API_KEY must be set");
-
-			Files.writeString(tempDir.resolve("README.md"), "# Test\n");
-
-			GeminiAgentOptions options = GeminiAgentOptions.builder()
-				.model("gemini-2.5-flash")
-				.yolo(true)
-				.timeout(Duration.ofMinutes(2))
-				.build();
-
-			GeminiClient geminiClient = GeminiClient.create();
-			LocalSandbox sandbox = new LocalSandbox(tempDir);
-			GeminiAgentModel model = new GeminiAgentModel(geminiClient, options, sandbox);
-			assumeTrue(model.isAvailable(), "Gemini agent must be available");
-
-			this.client = AgentClient.builder(model)
-				.defaultWorkingDirectory(tempDir)
-				.defaultTimeout(Duration.ofMinutes(2))
-				.build();
-		}
-
-		@Test
-		@DisplayName("jsonSchema produces valid structured JSON")
-		void jsonSchemaReturnsStructuredOutput() throws Exception {
-			AgentClientResponse response = this.client.goal(FRUIT_PROMPT).jsonSchema(FRUIT_SCHEMA).run();
-
-			assertValidFruitResponse(response, "Gemini");
 		}
 
 	}

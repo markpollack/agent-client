@@ -41,7 +41,6 @@ import org.springframework.context.annotation.Scope;
 		"io.github.markpollack.agents.claude.autoconfigure.ClaudeAgentAutoConfiguration",
 		"io.github.markpollack.agents.claude.autoconfigure.ClaudeHookAutoConfiguration",
 		"io.github.markpollack.agents.codex.autoconfigure.CodexAgentAutoConfiguration",
-		"io.github.markpollack.agents.gemini.autoconfigure.GeminiAgentAutoConfiguration",
 		"io.github.markpollack.agents.grok.autoconfigure.GrokAgentAutoConfiguration",
 		"io.github.markpollack.agents.junie.autoconfigure.JunieAgentAutoConfiguration",
 		"io.github.markpollack.agents.qwencode.autoconfigure.QwenCodeAgentAutoConfiguration" })

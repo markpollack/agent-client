@@ -26,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       # No agent CLI is installed and no provider credential is passed here: the
-      # credentialed Claude/Gemini smoke tests self-skip without their keys and run
+      # credentialed Claude smoke tests self-skip without their keys and run
       # only through the dispatch-only Credentialed Smoke workflow (smoke.yml).
       - name: Set up JDK 21
         uses: actions/setup-java@v4

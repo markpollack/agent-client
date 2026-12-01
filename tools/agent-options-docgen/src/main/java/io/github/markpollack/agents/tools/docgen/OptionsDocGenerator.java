@@ -52,9 +52,7 @@ public class OptionsDocGenerator {
 				new ProviderConfig("Claude", "claude-reference",
 						projectRoot.resolve("agent-models/agent-claude/src/main/java/io/github/markpollack/agents/claude/autoconfigure/ClaudeAgentProperties.java")),
 				new ProviderConfig("Codex", "codex-reference",
-						projectRoot.resolve("agent-models/agent-codex/src/main/java/io/github/markpollack/agents/codex/autoconfigure/CodexAgentProperties.java")),
-				new ProviderConfig("Gemini", "gemini-reference",
-						projectRoot.resolve("agent-models/agent-gemini/src/main/java/io/github/markpollack/agents/gemini/autoconfigure/GeminiAgentProperties.java")));
+						projectRoot.resolve("agent-models/agent-codex/src/main/java/io/github/markpollack/agents/codex/autoconfigure/CodexAgentProperties.java")));
 
 		for (ProviderConfig provider : providers) {
 			String markdown = generateTable(provider);

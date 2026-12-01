@@ -20,9 +20,6 @@ import io.github.markpollack.agents.codex.CodexAgentModel;
 import io.github.markpollack.agents.codex.CodexAgentOptions;
 import io.github.markpollack.agents.codexsdk.CodexClient;
 import io.github.markpollack.agents.codexsdk.types.ExecuteOptions;
-import io.github.markpollack.agents.gemini.GeminiAgentModel;
-import io.github.markpollack.agents.gemini.GeminiAgentOptions;
-import io.github.markpollack.agents.geminisdk.GeminiClient;
 import io.github.markpollack.claude.agent.sdk.config.ClaudeCliDiscovery;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,7 +38,6 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * <ul>
  * <li>Claude: yolo=true (already default, no new derivation)</li>
  * <li>Codex: skipGitCheck=true + fullAuto=true (workspace-write + never approval)</li>
- * <li>Gemini: yolo=true (already default, no new derivation)</li>
  * </ul>
  *
  * @author Spring AI Community
@@ -154,61 +150,6 @@ class LoosePermissionIT {
 					"A script called process_data.sh won't run. Figure out what's wrong and fix it so the script can run successfully.");
 
 			assertThat(response.isSuccessful()).as("Codex response: %s", response.getResult()).isTrue();
-			assertThat(script.toFile().canExecute()).isTrue();
-		}
-
-	}
-
-	@Nested
-	class GeminiLoose {
-
-		@TempDir
-		Path tempDir;
-
-		AgentClient client;
-
-		@BeforeEach
-		void setUp() {
-			String apiKey = System.getenv("GEMINI_API_KEY");
-			if (apiKey == null) {
-				apiKey = System.getenv("GOOGLE_API_KEY");
-			}
-			assumeTrue(apiKey != null && !apiKey.isBlank(), "GEMINI_API_KEY or GOOGLE_API_KEY must be set");
-
-			try {
-				GeminiAgentOptions options = GeminiAgentOptions.builder()
-					.model("gemini-2.5-flash")
-					.yolo(true)
-					.timeout(Duration.ofMinutes(3))
-					.build();
-
-				GeminiAgentModel model = new GeminiAgentModel(GeminiClient.create(), options, null);
-				assumeTrue(model.isAvailable(), "Gemini CLI must be available");
-				this.client = AgentClient.builder(model).defaultWorkingDirectory(tempDir).build();
-			}
-			catch (Exception e) {
-				assumeTrue(false, "Gemini setup failed: " + e.getMessage());
-			}
-		}
-
-		@Test
-		void helloWorldFileCreation() {
-			AgentClientResponse response = client.run("Create a file called hello.txt. Write \"Hello, world!\" to it.");
-
-			assertThat(response.isSuccessful()).isTrue();
-			assertThat(tempDir.resolve("hello.txt")).exists();
-		}
-
-		@Test
-		void fixPermissions() throws IOException {
-			Path script = tempDir.resolve("process_data.sh");
-			Files.writeString(script, "#!/bin/bash\necho \"Data processed successfully!\"\n");
-			script.toFile().setExecutable(false);
-
-			AgentClientResponse response = client.run(
-					"A script called process_data.sh won't run. Figure out what's wrong and fix it so the script can run successfully.");
-
-			assertThat(response.isSuccessful()).isTrue();
 			assertThat(script.toFile().canExecute()).isTrue();
 		}
 

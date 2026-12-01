@@ -1,7 +1,7 @@
 # Agent Client Agent Instructions
 
 Agent Client is a portable Java API, with optional Spring Boot integration, for invoking
-autonomous agentic CLIs (Claude Code, Codex, Gemini CLI, Grok, Antigravity, ACP agents and others).
+autonomous agentic CLIs (Claude Code, Codex, Grok, Antigravity, ACP agents and others).
 This public repository owns code, tests, Maven builds, releases and public documentation.
 
 ## AI Development Laws

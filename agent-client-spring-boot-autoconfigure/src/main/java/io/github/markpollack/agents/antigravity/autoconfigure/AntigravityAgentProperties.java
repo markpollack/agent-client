@@ -22,7 +22,12 @@ public class AntigravityAgentProperties {
 
 	private AgentClientMode mode;
 
-	private String model = "gemini-3.1-pro-high";
+	/**
+	 * Model id, as {@code agy models} lists it. Unset by default, so the CLI uses its own
+	 * default model: Antigravity's catalogue changes between releases, and a fixed id
+	 * stops working when the CLI drops it.
+	 */
+	private String model;
 
 	private String effort;
 

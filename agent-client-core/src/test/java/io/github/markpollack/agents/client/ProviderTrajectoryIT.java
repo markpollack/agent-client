@@ -97,7 +97,6 @@ class ProviderTrajectoryIT {
 		AntigravityClient sdk = AntigravityClient.create(sdkOptions, tempDir);
 		AntigravityAgentModel model = new AntigravityAgentModel(sdk,
 				AntigravityAgentOptions.builder()
-					.model("gemini-3.1-pro-high")
 					.dangerouslySkipPermissions(true)
 					.timeout(Duration.ofMinutes(3))
 					.build());

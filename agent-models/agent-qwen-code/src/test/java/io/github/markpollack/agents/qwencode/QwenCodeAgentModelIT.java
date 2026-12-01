@@ -59,7 +59,6 @@ class QwenCodeAgentModelIT {
 		assumeTrue(cliAvailable, "Qwen Code CLI must be installed");
 
 		QwenCodeAgentOptions options = QwenCodeAgentOptions.builder()
-			.model("qwen3-coder")
 			.timeout(Duration.ofMinutes(3))
 			.yolo(true)
 			.build();
@@ -82,7 +81,6 @@ class QwenCodeAgentModelIT {
 		assumeTrue(cliAvailable, "Qwen Code CLI must be installed");
 
 		QwenCodeAgentOptions options = QwenCodeAgentOptions.builder()
-			.model("qwen3-coder")
 			.timeout(Duration.ofMinutes(3))
 			.yolo(true)
 			.build();

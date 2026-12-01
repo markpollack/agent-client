@@ -24,8 +24,6 @@ import io.github.markpollack.agents.claude.ClaudeAgentModel;
 import io.github.markpollack.agents.claude.autoconfigure.ClaudeAgentAutoConfiguration;
 import io.github.markpollack.agents.codex.CodexAgentModel;
 import io.github.markpollack.agents.codex.autoconfigure.CodexAgentAutoConfiguration;
-import io.github.markpollack.agents.gemini.GeminiAgentModel;
-import io.github.markpollack.agents.gemini.autoconfigure.GeminiAgentAutoConfiguration;
 import io.github.markpollack.agents.grok.GrokAgentModel;
 import io.github.markpollack.agents.grok.autoconfigure.GrokAgentAutoConfiguration;
 import io.github.markpollack.agents.junie.JunieAgentModel;
@@ -120,12 +118,6 @@ class ProviderAutoConfigurationTest {
 								"agent-client.codex.dangerously-bypass-sandbox=false",
 								"agent-client.codex.additional-directories=/tmp",
 								"agent-client.codex.executable-path=" + cli("codex"))),
-				new Provider("gemini", GeminiAgentAutoConfiguration.class, GeminiAgentModel.class,
-						GeminiAgentModel.class,
-						() -> List.of("agent-client.gemini.model=gemini-test", "agent-client.gemini.timeout=30s",
-								"agent-client.gemini.yolo=false",
-								"agent-client.gemini.executable-path=" + cli("gemini"),
-								"agent-client.gemini.temperature=0.2", "agent-client.gemini.max-tokens=100")),
 				new Provider("grok", GrokAgentAutoConfiguration.class, GrokAgentModel.class, AgentModel.class,
 						() -> List.of("agent-client.grok.mode=LOOSE", "agent-client.grok.model=m",
 								"agent-client.grok.reasoning-effort=high", "agent-client.grok.timeout=30s",

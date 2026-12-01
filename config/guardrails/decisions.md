@@ -14,7 +14,7 @@ PROJECT_EXCLUDED_MODULES_REASON: hello-world-agent and hello-world-agent-ai are 
 
 PROJECT_JACOCO_REMEDIATION: add default-phase own-module tests for agent-models/agent-tck using a test double for its abstract contracts, and unit tests for agent-models/agent-amazon-q, agent-models/agent-amp and agent-client-spring-boot-autoconfigure; these published modules must produce coverage reports before floors are measured (2026-10-29)
 
-JACOCO_FLOORS: agent-client-core 82/51; agent-client-spring-boot-autoconfigure 98/91; agent-launcher 45/46; agent-models/agent-acp 28/29; agent-models/agent-amazon-q 63/69; agent-models/agent-amp 55/69; agent-models/agent-antigravity 50/24; agent-models/agent-claude 42/41; agent-models/agent-codex 52/29; agent-models/agent-gemini 57/42; agent-models/agent-grok 55/38; agent-models/agent-junie 51/54; agent-models/agent-model 58/50; agent-models/agent-qwen-code 74/63; agent-models/agent-swe 56/36; agent-models/agent-tck 79/62; provider-sdks/amazon-q-cli-sdk 41/10; provider-sdks/amp-cli-sdk 10/0; provider-sdks/antigravity-cli-sdk 60/55; provider-sdks/codex-cli-sdk 54/36; provider-sdks/gemini-cli-sdk 32/20; provider-sdks/grok-cli-sdk 60/45; provider-sdks/swe-agent-sdk 58/44 (2026-10-29)
+JACOCO_FLOORS: agent-client-core 82/51; agent-client-spring-boot-autoconfigure 98/91; agent-launcher 45/46; agent-models/agent-acp 28/29; agent-models/agent-amazon-q 63/69; agent-models/agent-amp 55/69; agent-models/agent-antigravity 50/24; agent-models/agent-claude 42/41; agent-models/agent-codex 52/29; agent-models/agent-grok 55/38; agent-models/agent-junie 51/54; agent-models/agent-model 58/50; agent-models/agent-qwen-code 74/63; agent-models/agent-tck 79/62; provider-sdks/amazon-q-cli-sdk 41/10; provider-sdks/amp-cli-sdk 10/0; provider-sdks/antigravity-cli-sdk 60/55; provider-sdks/codex-cli-sdk 54/36; provider-sdks/grok-cli-sdk 60/45 (2026-10-29)
 
 ERRORPRONE_DISABLED: TypeParameterUnusedInFormals (2026-10-29)
 
@@ -34,7 +34,7 @@ PROJECT_ARCHUNIT_SCOPE_REASON: Owner 2026-10-30: cycles in agent-client-core and
 
 PROJECT_ARCHUNIT_SDK_REASON: The preceding Owner quotation is preserved as received; the complete preceding instruction defers provider-sdks/gemini-cli-sdk and provider-sdks/swe-agent-sdk because breaking their cycles moves public types between packages, a breaking change outside this pass. (2026-10-30)
 
-PROJECT_ARCHUNIT_SINGLE_PACKAGE_DEFERRED: agent-client-spring-boot-autoconfigure, agent-launcher, agent-models/agent-acp, agent-models/agent-swe, agent-models/agent-tck; kit 0.3.2 cannot evaluate its package rule for these single-package modules. Leave them outside the ArchUnit gate pending the kit fix; do not install a failOnEmptyShould override. (2026-10-30)
+PROJECT_ARCHUNIT_SINGLE_PACKAGE_DEFERRED: agent-client-spring-boot-autoconfigure, agent-launcher, agent-models/agent-acp, agent-models/agent-tck; kit 0.3.2 cannot evaluate its package rule for these single-package modules. Leave them outside the ArchUnit gate pending the kit fix; do not install a failOnEmptyShould override. (2026-10-30)
 
 PROJECT_ARCHUNIT_INTRODUCED_CYCLE: ClaudeAgentProperties and ClaudePropertyOptionsMapper: introduced by this pass, fixed in 09c322e before gate installation; no public or protected signature changed. (2026-10-30)
 

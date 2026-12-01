@@ -55,8 +55,6 @@
         <module>agent-client-quarkus-deployment</module>
 
         <!-- SDK modules -->
-        <module>provider-sdks/gemini-cli-sdk</module>
-        <module>provider-sdks/swe-agent-sdk</module>
         <module>provider-sdks/amp-cli-sdk</module>
         <module>provider-sdks/codex-cli-sdk</module>
         <module>provider-sdks/grok-cli-sdk</module>
@@ -66,8 +64,6 @@
         <!-- Agent models that depend on base + SDKs -->
         <module>agent-models/agent-acp</module>
         <module>agent-models/agent-claude</module>
-        <module>agent-models/agent-gemini</module>
-        <module>agent-models/agent-swe</module>
         <module>agent-models/agent-amp</module>
         <module>agent-models/agent-codex</module>
         <module>agent-models/agent-grok</module>
@@ -236,8 +232,6 @@
                             <!-- Pass environment variables to test JVM for API keys -->
                             <environmentVariables>
                                 <ANTHROPIC_API_KEY>${env.ANTHROPIC_API_KEY}</ANTHROPIC_API_KEY>
-                                <GEMINI_API_KEY>${env.GEMINI_API_KEY}</GEMINI_API_KEY>
-                                <GOOGLE_API_KEY>${env.GOOGLE_API_KEY}</GOOGLE_API_KEY>
                             </environmentVariables>
                             <!-- Rerun flaky streaming tests to handle intermittent CLI failures -->
                             <rerunFailingTestsCount>2</rerunFailingTestsCount>
@@ -441,16 +435,6 @@
             </dependency>
             <dependency>
                 <groupId>io.github.markpollack</groupId>
-                <artifactId>gemini-cli-sdk</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.markpollack</groupId>
-                <artifactId>swe-agent-sdk</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.markpollack</groupId>
                 <artifactId>amp-cli-sdk</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -492,16 +476,6 @@
             <dependency>
                 <groupId>io.github.markpollack</groupId>
                 <artifactId>agent-claude</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.markpollack</groupId>
-                <artifactId>agent-gemini</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.markpollack</groupId>
-                <artifactId>agent-swe</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -605,8 +579,6 @@
                         <!-- Pass environment variables to test JVM for API keys -->
                         <environmentVariables>
                             <ANTHROPIC_API_KEY>${env.ANTHROPIC_API_KEY}</ANTHROPIC_API_KEY>
-                            <GEMINI_API_KEY>${env.GEMINI_API_KEY}</GEMINI_API_KEY>
-                            <GOOGLE_API_KEY>${env.GOOGLE_API_KEY}</GOOGLE_API_KEY>
                         </environmentVariables>
                     </configuration>
                 </plugin>

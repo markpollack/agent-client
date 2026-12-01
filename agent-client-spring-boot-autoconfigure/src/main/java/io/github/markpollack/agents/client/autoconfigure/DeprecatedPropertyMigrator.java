@@ -38,10 +38,9 @@ public class DeprecatedPropertyMigrator implements EnvironmentPostProcessor {
 	private static final Logger logger = LoggerFactory.getLogger(DeprecatedPropertyMigrator.class);
 
 	private static final Map<String, String> PREFIX_MAPPINGS = Map.of("spring.ai.agents.claude-code",
-			"agent-client.claude", "spring.ai.agents.codex", "agent-client.codex", "spring.ai.agents.gemini",
-			"agent-client.gemini", "spring.ai.agents.amazon-q", "agent-client.amazon-q", "spring.ai.agents.amp",
-			"agent-client.amp", "spring.ai.agents.qwen-code", "agent-client.qwen-code", "spring.ai.agents.mode",
-			"agent-client.mode");
+			"agent-client.claude", "spring.ai.agents.codex", "agent-client.codex", "spring.ai.agents.amazon-q",
+			"agent-client.amazon-q", "spring.ai.agents.amp", "agent-client.amp", "spring.ai.agents.qwen-code",
+			"agent-client.qwen-code", "spring.ai.agents.mode", "agent-client.mode");
 
 	@Override
 	public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {

@@ -44,8 +44,7 @@ public class HelloWorldAgentAIRunnerIT {
 	Path tempDir;
 
 	static Stream<Arguments> providerVariants() {
-		return Stream.of(Arguments.of("claude", "ANTHROPIC_API_KEY", "ai-greeting.txt", "a creative greeting message"),
-				Arguments.of("gemini", "GEMINI_API_KEY", "gemini-info.txt", "information about Gemini AI"));
+		return Stream.of(Arguments.of("claude", "ANTHROPIC_API_KEY", "ai-greeting.txt", "a creative greeting message"));
 	}
 
 	@ParameterizedTest(name = "provider={0}")

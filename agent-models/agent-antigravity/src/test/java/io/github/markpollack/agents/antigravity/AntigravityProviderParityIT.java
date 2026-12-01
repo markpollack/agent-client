@@ -42,7 +42,6 @@ class AntigravityProviderParityIT extends ProviderParityTCK {
 			AntigravityClient grokClient = AntigravityClient.create(executeOptions, tempDir);
 
 			AntigravityAgentOptions options = AntigravityAgentOptions.builder()
-				.model("gemini-3.1-pro-high")
 				.timeout(Duration.ofMinutes(3))
 				.dangerouslySkipPermissions(true)
 				.build();
@@ -59,7 +58,6 @@ class AntigravityProviderParityIT extends ProviderParityTCK {
 	@Override
 	protected AgentOptions createShortTimeoutOptions() {
 		return AntigravityAgentOptions.builder()
-			.model("gemini-3.1-pro-high")
 			.timeout(Duration.ofSeconds(10))
 			.dangerouslySkipPermissions(true)
 			.build();
