@@ -79,6 +79,42 @@ class CodexPatchPermissionIT {
 		assertThat(Path.of(draft)).exists();
 	}
 
+	/**
+	 * Codex's {@code *** Add File} over a file that exists overwrites it, and Codex asks
+	 * with an {@code add}. The client sees a diff from what the file holds now, not a new
+	 * file. Found by the claims desk: its rule refuses a "new file" diff for a file that
+	 * exists.
+	 */
+	@Test
+	void anAddFileOverAnExistingFileIsADiffFromItsCurrentText() throws Exception {
+		Path draft = Files.writeString(this.workspace.resolve("decision-draft.md"),
+				"Decision: pending\nPayable: 100\n");
+		try (var connection = AcpRoutes.connect(AcpRouteRequest.builder("codex")
+			.routes(AcpRoute.JAVA_ADAPTER)
+			.workingDirectory(this.workspace)
+			.options(AcpSessionOptions.builder().askBeforeActing(true).build())
+			.permissions(request -> {
+				this.asked.add(request);
+				return allow(request);
+			})
+			.build())) {
+			connection.prompt("Use the apply_patch tool, never shell commands. Replace the whole content of "
+					+ "decision-draft.md with exactly two lines, 'Decision: final' and 'Payable: 200', using a single "
+					+ "apply_patch whose only hunk is '*** Add File: decision-draft.md' (Add File overwrites an "
+					+ "existing file).");
+		}
+		var patches = this.asked.stream()
+			.map(AcpSchema.RequestPermissionRequest::toolCall)
+			.filter(toolCall -> "apply_patch".equals(toolCall.name()))
+			.toList();
+		System.out.println("add over existing: changes="
+				+ patches.stream().map(toolCall -> ((Map<?, ?>) toolCall.rawInput()).get("changes")).toList());
+		assertThat(patches).hasSize(1);
+		assertThat(patches.get(0).content()).containsExactly(new AcpSchema.ToolCallDiff("diff", draft.toString(),
+				"Decision: pending\nPayable: 100\n", "Decision: final\nPayable: 200\n"));
+		assertThat(Files.readString(draft)).isEqualTo("Decision: final\nPayable: 200\n");
+	}
+
 	private static AcpSchema.RequestPermissionResponse allow(AcpSchema.RequestPermissionRequest request) {
 		return new AcpSchema.RequestPermissionResponse(new AcpSchema.PermissionSelected("selected",
 				request.options()

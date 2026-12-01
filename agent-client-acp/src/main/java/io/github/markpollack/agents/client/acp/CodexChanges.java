@@ -28,7 +28,9 @@ import io.github.markpollack.agents.codexsdk.appserver.AppServerFileChange;
  * Codex describes a change, not its result, so the diff is worked out here, before the
  * change is applied:
  * <ul>
- * <li>an added file: no old text, and the new text is the content Codex will write;</li>
+ * <li>an added file: the new text is the content Codex will write, and the old text is
+ * none, or the file as it is on disk when it exists, since Codex's {@code *** Add File}
+ * overwrites it;</li>
  * <li>a deleted file: the old text is the file as it is on disk (else the content Codex
  * gave), and the new text is empty;</li>
  * <li>an updated file: the old text is the file as it is on disk, and the new text is
@@ -89,7 +91,7 @@ final class CodexChanges {
 	private static AcpSchema.ToolCallContent diff(AppServerFileChange change, Path path) {
 		String file = path.toString();
 		return switch (change.type()) {
-			case ADD -> new AcpSchema.ToolCallDiff("diff", file, null, change.diff());
+			case ADD -> new AcpSchema.ToolCallDiff("diff", file, read(path).orElse(null), change.diff());
 			case DELETE -> new AcpSchema.ToolCallDiff("diff", file, read(path).orElse(change.diff()), "");
 			case UPDATE -> update(change, path);
 		};

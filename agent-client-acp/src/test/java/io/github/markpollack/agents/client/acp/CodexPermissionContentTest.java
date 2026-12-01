@@ -137,6 +137,26 @@ class CodexPermissionContentTest {
 					this.workspace.resolve("new.md").toString(), this.workspace.resolve("missing.md").toString());
 	}
 
+	/**
+	 * Codex's {@code *** Add File} overwrites a file that exists, and the request says
+	 * {@code add} with the whole new content (captured live, codex-cli 0.166.0: the
+	 * claims desk's draft rewritten after a decline). The diff's old text is the file on
+	 * disk, not null, which would claim a new file.
+	 */
+	@Test
+	void anAddOverAnExistingFileIsADiffFromWhatTheFileHoldsNow() throws Exception {
+		Path draft = Files.writeString(this.workspace.resolve("decision-draft.md"),
+				"Decision: pending\nPayable: 100\n");
+		var request = fileChange(v2Params(), List.of(new AppServerFileChange(draft.toString(),
+				AppServerFileChange.Type.ADD, "Decision: final\nPayable: 200\n", Optional.empty())));
+
+		var toolCall = ask(request);
+
+		assertThat(toolCall.content()).containsExactly(new AcpSchema.ToolCallDiff("diff", draft.toString(),
+				"Decision: pending\nPayable: 100\n", "Decision: final\nPayable: 200\n"));
+		assertThat(Files.readString(draft)).as("asking changes nothing").isEqualTo("Decision: pending\nPayable: 100\n");
+	}
+
 	@Test
 	void aCommandRequestCarriesItsCommandAsPlainValues() {
 		ObjectNode params = JACKSON2.createObjectNode().put("threadId", "t").put("itemId", "c1");
