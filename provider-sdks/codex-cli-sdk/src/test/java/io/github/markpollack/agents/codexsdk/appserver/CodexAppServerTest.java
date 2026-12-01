@@ -12,6 +12,7 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeoutException;
 
@@ -83,6 +84,14 @@ class CodexAppServerTest {
 			            continue
 			        if mode == "die":
 			            sys.exit(3)
+			        if mode == "patch":
+			            note("item/started", {"threadId": T, "turnId": U, "item": {"type": "fileChange", "id": "p1", "status": "inProgress", "changes": [{"path": "/w/notes.md", "kind": {"type": "update", "move_path": None}, "diff": "@@ -1 +1 @@\\n-old\\n+new\\n"}, {"path": "/w/draft.md", "kind": {"type": "add"}, "diff": "Draft\\n"}]}})
+			            out({"id": 0, "method": "item/fileChange/requestApproval", "params": {"threadId": T, "turnId": U, "itemId": "p1", "startedAtMs": 1, "reason": None, "grantRoot": None}})
+			            await_answer(0)
+			            out({"id": 1, "method": "applyPatchApproval", "params": {"conversationId": T, "callId": "p2", "fileChanges": {"/w/gone.md": {"type": "delete", "content": "bye\\n"}, "/w/moved.md": {"type": "update", "unified_diff": "@@ -1 +1 @@\\n-a\\n+b\\n", "move_path": "/w/new.md"}}}})
+			            await_answer(1)
+			            note("turn/completed", {"threadId": T, "turn": {"id": U, "status": "completed", "error": None}})
+			            continue
 			        note("item/started", {"threadId": T, "turnId": U, "item": {"type": "commandExecution", "id": "c1"}})
 			        out({"id": 0, "method": "item/commandExecution/requestApproval", "params": {"threadId": T, "turnId": U, "itemId": "c1", "startedAtMs": 1, "command": "rm -rf build", "cwd": "/w", "reason": "clean"}})
 			        a = await_answer(0)
@@ -160,6 +169,53 @@ class CodexAppServerTest {
 			.containsSubsequence("initialize", "initialized", "thread/start", "turn/start");
 		assertThat(sent.stream().filter(m -> m.path("id").asInt(-1) == 1 && !m.has("method")).findFirst())
 			.hasValueSatisfying(m -> assertThat(m.path("error").path("code").asInt()).isEqualTo(-32601));
+	}
+
+	@Test
+	void aFileChangeApprovalCarriesTheChangesItsItemAnnounced() throws Exception {
+		var asked = new CopyOnWriteArrayList<AppServerApprovalRequest>();
+		try (var server = start("patch", request -> {
+			asked.add(request);
+			return AppServerApprovalDecision.ACCEPT;
+		})) {
+			String thread = server.startThread(AppServerThreadSpec.builder(this.dir).build());
+			assertThat(server.runTurn(thread, "edit", null, null, null, Duration.ofSeconds(20)).completed()).isTrue();
+		}
+		assertThat(asked).hasSize(2);
+		var v2 = asked.get(0);
+		assertThat(v2.method()).isEqualTo("item/fileChange/requestApproval");
+		assertThat(v2.toolName()).isEqualTo("apply_patch");
+		assertThat(v2.changes()).containsExactly(
+				new AppServerFileChange("/w/notes.md", AppServerFileChange.Type.UPDATE, "@@ -1 +1 @@\n-old\n+new\n",
+						Optional.empty()),
+				new AppServerFileChange("/w/draft.md", AppServerFileChange.Type.ADD, "Draft\n", Optional.empty()));
+		var legacy = asked.get(1);
+		assertThat(legacy.method()).isEqualTo("applyPatchApproval");
+		assertThat(legacy.changes()).containsExactly(
+				new AppServerFileChange("/w/gone.md", AppServerFileChange.Type.DELETE, "bye\n", Optional.empty()),
+				new AppServerFileChange("/w/moved.md", AppServerFileChange.Type.UPDATE, "@@ -1 +1 @@\n-a\n+b\n",
+						Optional.of("/w/new.md")));
+		assertThat(v2.plainParams()).containsEntry("itemId", "p1").containsEntry("threadId", "thread-1");
+		assertThat(v2.plainParams().get("reason")).isNull();
+		assertThat(legacy.plainParams().get("fileChanges")).isInstanceOf(Map.class);
+	}
+
+	@Test
+	void anApprovalForAnItemTheTurnNeverAnnouncedHasNoChanges() {
+		var request = AppServerApprovals
+			.request("item/fileChange/requestApproval",
+					JSON.createObjectNode().put("threadId", "t").put("itemId", "unknown"))
+			.orElseThrow();
+		var collector = new AppServerTurnCollector("t", event -> {
+		});
+		assertThat(collector.withChanges(request).changes()).isEmpty();
+		var command = AppServerApprovals
+			.request("item/commandExecution/requestApproval", JSON.createObjectNode().put("command", "ls"))
+			.orElseThrow();
+		assertThat(collector.withChanges(command)).isSameAs(command);
+		assertThat(new AppServerApprovalRequest(AppServerApprovalRequest.Kind.COMMAND, "m", "t", "u", "i",
+				Optional.empty(), Optional.empty(), Optional.empty(), null)
+			.plainParams()).isEmpty();
 	}
 
 	@Test

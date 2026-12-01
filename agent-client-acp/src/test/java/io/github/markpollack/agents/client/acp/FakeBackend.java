@@ -123,7 +123,13 @@ final class FakeBackend implements AcpBackend {
 		};
 	}
 
+	/** When set, a turn asks through this instead of a plain Write request. */
+	volatile java.util.function.Predicate<AcpPermissionAsker> asking;
+
 	private String verdict(AcpPermissionAsker asker) {
+		var custom = this.asking;
+		if (custom != null)
+			return custom.test(asker) ? "allowed" : "denied";
 		this.lastTurnCaller = asker.caller();
 		var answer = asker.answer("Write", "Write notes.txt", AcpSchema.ToolKind.EDIT,
 				Map.of("file_path", "notes.txt"));

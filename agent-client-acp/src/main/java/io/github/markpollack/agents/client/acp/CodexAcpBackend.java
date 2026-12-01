@@ -27,7 +27,8 @@ import io.github.markpollack.agents.model.AgentOptions;
  * from the {@link CodexSettings} this backend is given. Extra instructions become the
  * thread's developer instructions. Asking before acting turns auto-approve off; each
  * Codex approval request (command, file change, permissions) goes to the ACP client and
- * is accepted or declined on its answer.
+ * is accepted or declined on its answer. A file change shows an ACP diff and a location
+ * per file, and every request's raw input is plain values (see {@link CodexChanges}).
  *
  * <p>
  * With {@code operatorSettings=false}, the operator's Codex configuration is kept out of
@@ -83,9 +84,22 @@ public final class CodexAcpBackend implements AcpBackend {
 			.workingDirectory(directory)
 			.sandbox(SandboxMode.WORKSPACE_WRITE)
 			.operatorSettings(!Boolean.FALSE.equals(options.operatorSettings()))
-			.approvals(request -> asker.ask(request.toolName(), title(request), kind(request.kind()), request.params())
-					? AppServerApprovalDecision.ACCEPT : AppServerApprovalDecision.DECLINE, "untrusted")
+			.approvals(request -> decide(asker, request, directory), "untrusted")
 			.build();
+	}
+
+	/**
+	 * Ask the ACP client about one Codex approval. A file change shows an ACP diff and a
+	 * location per file; every request's raw input is plain maps, lists and strings, so a
+	 * client's JSON mapper (Jackson 2 or 3) writes it as Codex sent it.
+	 */
+	static AppServerApprovalDecision decide(AcpPermissionAsker asker, AppServerApprovalRequest request,
+			Path directory) {
+		boolean allowed = asker
+			.answer(request.toolName(), title(request), kind(request.kind()), CodexChanges.rawInput(request, directory),
+					CodexChanges.content(request, directory), CodexChanges.locations(request, directory))
+			.allowed();
+		return allowed ? AppServerApprovalDecision.ACCEPT : AppServerApprovalDecision.DECLINE;
 	}
 
 	private static String title(AppServerApprovalRequest request) {

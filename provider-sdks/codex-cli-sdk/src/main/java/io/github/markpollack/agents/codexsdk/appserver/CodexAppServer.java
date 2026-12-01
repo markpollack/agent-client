@@ -379,10 +379,10 @@ public final class CodexAppServer implements AutoCloseable {
 	}
 
 	private void answer(JsonNode id, String method, JsonNode params) {
-		AppServerApprovals.threadOf(method, params)
-			.map(this.turns::get)
-			.ifPresent(AppServerTurnCollector::approvalAsked);
-		ObjectNode reply = AppServerApprovals.reply(id, method, params, this.approvals);
+		var turn = AppServerApprovals.threadOf(method, params).map(this.turns::get);
+		turn.ifPresent(AppServerTurnCollector::approvalAsked);
+		ObjectNode reply = AppServerApprovals.reply(id, method, params, this.approvals,
+				request -> turn.map(collector -> collector.withChanges(request)).orElse(request));
 		try {
 			send(reply);
 		}

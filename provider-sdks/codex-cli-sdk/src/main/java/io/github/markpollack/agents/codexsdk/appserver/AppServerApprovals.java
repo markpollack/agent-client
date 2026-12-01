@@ -5,7 +5,9 @@
 
 package io.github.markpollack.agents.codexsdk.appserver;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -31,9 +33,19 @@ final class AppServerApprovals {
 
 	/** The complete reply to one server request. */
 	static ObjectNode reply(JsonNode id, String method, JsonNode params, AppServerApprovalHandler handler) {
+		return reply(id, method, params, handler, UnaryOperator.identity());
+	}
+
+	/**
+	 * The complete reply to one server request, with the approval request completed by
+	 * what the turn already knows (for a v2 file change, the changes of its item) before
+	 * the handler sees it.
+	 */
+	static ObjectNode reply(JsonNode id, String method, JsonNode params, AppServerApprovalHandler handler,
+			UnaryOperator<AppServerApprovalRequest> complete) {
 		ObjectNode reply = AppServerMessages.JSON.createObjectNode();
 		reply.set("id", id);
-		var request = request(method, params);
+		var request = request(method, params).map(complete);
 		if (request.isPresent())
 			reply.set("result", AppServerMessages.approvalResult(request.get(), decide(handler, request.get())));
 		else if (AppServerProtocol.MCP_ELICITATION.equals(method))
@@ -74,8 +86,10 @@ final class AppServerApprovals {
 				: text(params, "command");
 		String threadId = text(params, "threadId").or(() -> text(params, "conversationId")).orElse("");
 		String itemId = text(params, "itemId").or(() -> text(params, "callId")).orElse("");
+		var changes = AppServerProtocol.LEGACY_PATCH_APPROVAL.equals(method) ? AppServerFileChange.fromLegacy(params)
+				: List.<AppServerFileChange>of();
 		return Optional.of(new AppServerApprovalRequest(kind, method, threadId, text(params, "turnId").orElse(""),
-				itemId, commandText, text(params, "cwd"), text(params, "reason"), params));
+				itemId, commandText, text(params, "cwd"), text(params, "reason"), params, changes));
 	}
 
 	static Optional<String> text(JsonNode node, String field) {

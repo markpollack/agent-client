@@ -7,8 +7,10 @@ package io.github.markpollack.agents.codexsdk.appserver;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
@@ -30,6 +32,9 @@ final class AppServerTurnCollector {
 	private final List<JsonNode> items = new ArrayList<>();
 
 	private final AtomicInteger approvals = new AtomicInteger();
+
+	/** This turn's {@code fileChange} items by id, as last announced. */
+	private final Map<String, JsonNode> fileChanges = new ConcurrentHashMap<>();
 
 	volatile String turnId;
 
@@ -53,6 +58,18 @@ final class AppServerTurnCollector {
 		this.approvals.incrementAndGet();
 	}
 
+	/**
+	 * A file-change approval completed with the changes of the item it names. The app
+	 * server announces a {@code fileChange} item on {@code item/started} before it asks
+	 * about it, and notifications are handled in order before a request is answered.
+	 */
+	AppServerApprovalRequest withChanges(AppServerApprovalRequest request) {
+		if (request.kind() != AppServerApprovalRequest.Kind.FILE_CHANGE || !request.changes().isEmpty())
+			return request;
+		JsonNode item = this.fileChanges.get(request.itemId());
+		return item == null ? request : request.withChanges(AppServerFileChange.fromItem(item));
+	}
+
 	synchronized void accept(AppServerEvent event) {
 		if (this.turnId != null && event.turnId().isPresent() && !event.turnId().get().equals(this.turnId))
 			return;
@@ -63,6 +80,7 @@ final class AppServerTurnCollector {
 			logger.debug("Turn event observer failed: {}", ex.getMessage());
 		}
 		JsonNode params = event.params();
+		rememberFileChange(event.method(), params.path("item"));
 		switch (event.method()) {
 			case AppServerProtocol.ITEM_COMPLETED -> item(params.path("item"));
 			case AppServerProtocol.TOKEN_USAGE -> this.usage = params.path("tokenUsage");
@@ -70,6 +88,13 @@ final class AppServerTurnCollector {
 			default -> {
 			}
 		}
+	}
+
+	private void rememberFileChange(String method, JsonNode item) {
+		boolean itemEvent = AppServerProtocol.ITEM_STARTED.equals(method)
+				|| AppServerProtocol.ITEM_COMPLETED.equals(method);
+		if (itemEvent && "fileChange".equals(item.path("type").asText()) && item.hasNonNull("id"))
+			this.fileChanges.put(item.path("id").asText(), item);
 	}
 
 	private void item(JsonNode item) {

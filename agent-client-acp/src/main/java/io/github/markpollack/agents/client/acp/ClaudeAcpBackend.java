@@ -26,8 +26,10 @@ import io.github.markpollack.claude.agent.sdk.types.control.HookOutput;
  * Extra instructions are appended to the system prompt. Keeping the operator's settings
  * out passes {@code --setting-sources ""}: no user settings and no workspace
  * {@code CLAUDE.md}. Letting them in passes {@code user,project,local}. Asking before
- * acting turns auto-approve off and registers a pre-tool-use hook for every tool that
- * asks the ACP client and allows or denies the tool on its answer.
+ * acting turns auto-approve off and registers a pre-tool-use hook that asks the ACP
+ * client and allows or denies the tool on its answer. As in Claude Code's default mode,
+ * read-only tools (Read, Glob, Grep, LS) inside the working directory are not asked
+ * about.
  */
 public final class ClaudeAcpBackend implements AcpBackend {
 
@@ -62,18 +64,44 @@ public final class ClaudeAcpBackend implements AcpBackend {
 			builder.settingSources(options.operatorSettings()
 					? List.of(SettingSource.USER, SettingSource.PROJECT, SettingSource.LOCAL) : List.of());
 		if (Boolean.TRUE.equals(options.askBeforeActing()))
-			builder.preToolUse(".*", input -> decide(asker, input));
+			builder.preToolUse(".*", input -> decide(asker, input, directory));
 		return builder.build();
 	}
 
-	private static HookOutput decide(AcpPermissionAsker asker, HookInput input) {
+	static HookOutput decide(AcpPermissionAsker asker, HookInput input, Path directory) {
 		if (!(input instanceof HookInput.PreToolUseInput tool))
 			return HookOutput.allow();
-		boolean allowed = asker.ask(tool.toolName(), tool.toolName(), kind(tool.toolName()), tool.toolInput());
+		boolean allowed = readsInsideWorkingDirectory(tool.toolName(), tool.toolInput(), directory)
+				|| asker.ask(tool.toolName(), tool.toolName(), kind(tool.toolName()), tool.toolInput());
 		return HookOutput.builder()
 			.hookSpecificOutput(allowed ? HookOutput.HookSpecificOutput.preToolUseAllow()
 					: HookOutput.HookSpecificOutput.preToolUseDeny("Declined by the ACP client"))
 			.build();
+	}
+
+	/** The read-only tools and the input field naming what they read. */
+	private static final Map<String, String> READ_ONLY = Map.of("Read", "file_path", "Glob", "path", "Grep", "path",
+			"LS", "path");
+
+	/**
+	 * Ask before acting, as Claude Code's default mode does: a read-only tool (Read,
+	 * Glob, Grep, LS) inside the session's working directory runs without asking, the way
+	 * the official Node adapter's {@code default} mode behaves. A read outside it, and
+	 * every other tool, is asked about. A search with no path searches the working
+	 * directory.
+	 */
+	static boolean readsInsideWorkingDirectory(String toolName, Map<String, Object> input, Path directory) {
+		String field = READ_ONLY.get(toolName);
+		if (field == null)
+			return false;
+		Object target = input == null ? null : input.get(field);
+		if (target != null && !(target instanceof String))
+			return false;
+		Path root = directory.toAbsolutePath().normalize();
+		if (target == null || ((String) target).isBlank())
+			return true;
+		Path path = Path.of((String) target);
+		return (path.isAbsolute() ? path : root.resolve(path)).normalize().startsWith(root);
 	}
 
 	private static final Map<String, AcpSchema.ToolKind> KINDS = Map.ofEntries(

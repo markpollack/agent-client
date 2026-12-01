@@ -35,8 +35,21 @@ connection is refused before any session starts. A set option is never silently 
 |---|---|---|---|
 | Extra instructions | `_meta.systemPrompt.append` | appended system prompt | developer instructions |
 | Keep the operator's settings out | `_meta.claudeCode.options.settingSources: []` (`true` gives `["user","project","local"]`) | `--setting-sources ""` (`true` gives `user,project,local`) | kept out of the thread as far as the app server allows (below) |
-| Ask before acting | `session/set_mode` `default` (`false` gives `bypassPermissions`) | auto-approve off, plus a pre-tool-use hook bridged to `session/request_permission` | auto-approve off; Codex approvals bridged to `session/request_permission` |
+| Ask before acting | `session/set_mode` `default` (`false` gives `bypassPermissions`) | auto-approve off, plus a pre-tool-use hook bridged to `session/request_permission`; as in Claude Code's default mode, Read, Glob, Grep and LS inside the working directory are not asked about | auto-approve off; Codex approvals bridged to `session/request_permission` |
 | Permission requests name their tool | `toolCall.name`, or else `_meta.claudeCode.toolName` | `toolCall.name` (`Write`, `Bash`, ...) | `toolCall.name` (`shell`, `apply_patch`, `permissions`) |
+| What is about to be written | as the adapter sends it | `rawInput` (the tool's input) | `toolCall.content`: an ACP `diff` per file; `toolCall.locations`: each file (below) |
+
+**Codex file changes on the Java adapter.** An `apply_patch` request shows what is about to be written, before Codex
+writes it:
+- an added file: a `diff` with no `oldText`, and the new content as `newText`;
+- a deleted file: the file on disk as `oldText`, and an empty `newText`;
+- an updated file: the file on disk as `oldText`, and Codex's unified diff applied to it as `newText`.
+
+If the diff doesn't apply to the file on disk, the content is the unified diff as text instead. Paths are absolute.
+
+`rawInput` is Codex's request as plain maps, lists and strings, so a Jackson 2 or Jackson 3 mapper writes it as Codex
+sent it. It also carries `changes`: path, `type` (`add`, `delete`, `update`), `diff`, and `movePath` for a move. A
+command request carries `command`.
 
 Native ACP CLIs and the official Codex adapter don't have a verified mapping yet, so any set option refuses those
 routes.

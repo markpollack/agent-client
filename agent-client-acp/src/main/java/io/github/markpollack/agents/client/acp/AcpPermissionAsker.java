@@ -78,11 +78,27 @@ public final class AcpPermissionAsker {
 	 * @return the answer; not allowed when no turn is in progress
 	 */
 	public Answer answer(String toolName, String title, AcpSchema.ToolKind kind, Object rawInput) {
+		return answer(toolName, title, kind, rawInput, null, null);
+	}
+
+	/**
+	 * Ask the client whether a tool may run, showing what it is about to do.
+	 * @param toolName the tool's name, such as {@code Write} or {@code apply_patch}
+	 * @param title a short description for a person
+	 * @param kind the ACP tool kind
+	 * @param rawInput the tool's input, as plain maps, lists and strings
+	 * @param content what the tool is about to produce, such as an ACP diff per file, or
+	 * null
+	 * @param locations the files the tool touches, or null
+	 * @return the answer; not allowed when no turn is in progress
+	 */
+	public Answer answer(String toolName, String title, AcpSchema.ToolKind kind, Object rawInput,
+			List<AcpSchema.ToolCallContent> content, List<AcpSchema.ToolCallLocation> locations) {
 		var current = this.turn;
 		if (current == null)
 			return new Answer(false, Optional.empty());
 		var toolCall = new AcpSchema.ToolCallUpdate(UUID.randomUUID().toString(), title, toolName, kind,
-				AcpSchema.ToolCallStatus.PENDING, null, null, rawInput, null, null);
+				AcpSchema.ToolCallStatus.PENDING, content, locations, rawInput, null, null);
 		var options = List.of(
 				new AcpSchema.PermissionOption(ALLOW, "Allow", AcpSchema.PermissionOptionKind.ALLOW_ONCE, null),
 				new AcpSchema.PermissionOption("reject", "Reject", AcpSchema.PermissionOptionKind.REJECT_ONCE, null));
