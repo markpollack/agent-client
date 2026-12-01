@@ -20,15 +20,18 @@ import io.github.markpollack.agents.codexsdk.types.SandboxMode;
 import io.github.markpollack.agents.model.AgentOptions;
 
 /**
- * Codex through its app server, one thread per ACP session, in a workspace-write sandbox.
+ * Codex through its app server, one thread per ACP session: in a workspace-write sandbox,
+ * or a read-only one when asking before acting.
  *
  * <p>
  * Agent Client owns the Codex settings: the model, reasoning effort and executable come
  * from the {@link CodexSettings} this backend is given. Extra instructions become the
- * thread's developer instructions. Asking before acting turns auto-approve off; each
- * Codex approval request (command, file change, permissions) goes to the ACP client and
- * is accepted or declined on its answer. A file change shows an ACP diff and a location
- * per file, and every request's raw input is plain values (see {@link CodexChanges}).
+ * thread's developer instructions. Asking before acting turns auto-approve off and runs
+ * the thread read-only with approval policy {@code on-request}: reads run without asking,
+ * and each write escalates to a Codex approval request (command, file change,
+ * permissions), which goes to the ACP client and is accepted or declined on its answer. A
+ * file change shows an ACP diff and a location per file, and every request's raw input is
+ * plain values (see {@link CodexChanges}).
  *
  * <p>
  * With {@code operatorSettings=false}, the operator's Codex configuration is kept out of
@@ -82,10 +85,33 @@ public final class CodexAcpBackend implements AcpBackend {
 			.route(CodexRoute.APP_SERVER)
 			.codexPath(this.executable)
 			.workingDirectory(directory)
-			.sandbox(SandboxMode.WORKSPACE_WRITE)
+			.sandbox(sandbox(options))
 			.operatorSettings(!Boolean.FALSE.equals(options.operatorSettings()))
-			.approvals(request -> decide(asker, request, directory), "untrusted")
+			.approvals(request -> decide(asker, request, directory), askOn(options))
 			.build();
+	}
+
+	/**
+	 * The sandbox a thread runs in. Asking before acting runs it read-only, so the
+	 * operating system's sandbox, not a list of known-safe commands, guarantees that
+	 * nothing is written without the client's answer: reads run without asking, and every
+	 * write (a patch, or a shell command that would write) escalates to an approval.
+	 * Otherwise workspace-write, as before.
+	 */
+	static SandboxMode sandbox(AcpSessionOptions options) {
+		return asks(options) ? SandboxMode.READ_ONLY : SandboxMode.WORKSPACE_WRITE;
+	}
+
+	/**
+	 * When Codex asks, if asking is on: {@code on-request}, so Codex asks when an action
+	 * needs more than the read-only sandbox allows.
+	 */
+	static String askOn(AcpSessionOptions options) {
+		return asks(options) ? "on-request" : "untrusted";
+	}
+
+	private static boolean asks(AcpSessionOptions options) {
+		return Boolean.TRUE.equals(options.askBeforeActing());
 	}
 
 	/**
