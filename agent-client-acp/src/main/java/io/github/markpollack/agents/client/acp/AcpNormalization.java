@@ -5,6 +5,7 @@
 
 package io.github.markpollack.agents.client.acp;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +60,41 @@ final class AcpNormalization {
 
 	/** How one session starts on one route. */
 	record SessionForm(Map<String, Object> meta, Optional<String> mode) {
+	}
+
+	/**
+	 * The route's {@code _meta} with the client's merged in, and the keys both set to
+	 * different values.
+	 */
+	record MergedMeta(Map<String, Object> meta, List<String> conflicts) {
+	}
+
+	/**
+	 * Merges the client's session {@code _meta} into the route's. Keys only one side sets
+	 * are kept; nested objects are merged key by key; a key both set to the same value is
+	 * kept once; a key both set to different values is a conflict, named by its path, and
+	 * the route's value is kept.
+	 */
+	static MergedMeta merge(Map<String, Object> route, Map<String, Object> client) {
+		var conflicts = new ArrayList<String>();
+		return new MergedMeta(merge(route, client, "", conflicts), List.copyOf(conflicts));
+	}
+
+	private static Map<String, Object> merge(Map<String, Object> route, Map<String, Object> client, String path,
+			List<String> conflicts) {
+		Map<String, Object> merged = new LinkedHashMap<>(client);
+		route.forEach((key, value) -> merged.merge(key, value,
+				(fromClient, fromRoute) -> mergeValue(fromRoute, fromClient, path + key, conflicts)));
+		return merged;
+	}
+
+	@SuppressWarnings("unchecked")
+	private static Object mergeValue(Object fromRoute, Object fromClient, String path, List<String> conflicts) {
+		if (fromRoute instanceof Map<?, ?> routeMap && fromClient instanceof Map<?, ?> clientMap)
+			return merge((Map<String, Object>) routeMap, (Map<String, Object>) clientMap, path + ".", conflicts);
+		if (!fromRoute.equals(fromClient))
+			conflicts.add(path);
+		return fromRoute;
 	}
 
 	static Optional<String> refusal(AcpCli cli, AcpRoute route, AcpSessionOptions options, AcpBackend backend) {

@@ -23,6 +23,21 @@ import com.agentclientprotocol.sdk.spec.AcpSchema;
  * a route that cannot honour a set option is skipped with its reason, and if no route is
  * left the connection is refused before any session starts.
  *
+ * <p>
+ * <b>The client's {@code _meta}.</b> What the application passes as
+ * {@link AcpRouteRequest.Builder#sessionMeta session meta}, with its
+ * {@link AcpRouteRequest.Builder#caller caller}, goes in {@code session/new} on every
+ * route, merged with what the route sets for the portable options: keys only one side
+ * sets are kept, nested objects merge key by key, and equal values are kept once. A key
+ * both set to different values (for example {@code systemPrompt.append} on the Claude
+ * Node adapter while {@code extraInstructions} is set) refuses that route with the key
+ * named, rather than one side silently winning; set it through the portable options
+ * instead. The caller is sent with each {@link AcpRouteConnection#prompt(String)} too.
+ * For an application that is itself an ACP agent, build the request with an
+ * {@code AcpForwarder}'s synchronous handlers and forward each upstream turn to
+ * {@link AcpRouteConnection#client()}: the caller, the permission requests and their
+ * answers, and cancellation then pass through as the forwarder describes.
+ *
  * <pre>{@code
  * try (var claude = AcpRoutes.connect(AcpRouteRequest.builder("claude")
  *         .routes(AcpRoute.JAVA_ADAPTER, AcpRoute.OFFICIAL_ADAPTER)
@@ -65,12 +80,20 @@ public final class AcpRoutes {
 				reasons.add(route + ": " + refusal.get());
 				continue;
 			}
-			return open(request, route, backend);
+			var form = AcpNormalization.form(request.cli(), route, request.options());
+			var meta = AcpNormalization.merge(form.meta(), request.clientSessionMeta());
+			if (!meta.conflicts().isEmpty()) {
+				reasons.add(route + ": the session _meta sets " + meta.conflicts()
+						+ ", which this route sets from the portable options");
+				continue;
+			}
+			return open(request, route, backend, new AcpNormalization.SessionForm(meta.meta(), form.mode()));
 		}
 		throw new UnsupportedOperationException("No route to " + request.cli().name() + ": " + reasons);
 	}
 
-	private static AcpRouteConnection open(AcpRouteRequest request, AcpRoute route, AcpBackend backend) {
+	private static AcpRouteConnection open(AcpRouteRequest request, AcpRoute route, AcpBackend backend,
+			AcpNormalization.SessionForm form) {
 		AutoCloseable adapter = null;
 		AcpClientTransport transport;
 		if (route == AcpRoute.JAVA_ADAPTER) {
@@ -83,21 +106,23 @@ public final class AcpRoutes {
 			transport = new StdioAcpClientTransport(
 					AgentParameters.builder(command.get(0)).args(command.subList(1, command.size())).build());
 		}
-		AcpSyncClient client = AcpClient.sync(transport)
+		var spec = AcpClient.sync(transport)
 			.requestTimeout(request.requestTimeout())
 			.sessionUpdateHandler(request.sessionUpdates())
-			.requestPermissionHandler(permission -> request.permissions().apply(AcpNormalization.namedTool(permission)))
-			.build();
+			.requestPermissionHandler(
+					permission -> request.permissions().apply(AcpNormalization.namedTool(permission)));
+		if (request.identityCapture() != null)
+			spec = spec.identityCapture(request.identityCapture());
+		AcpSyncClient client = spec.build();
 		try {
 			client.initialize();
-			var form = AcpNormalization.form(request.cli(), route, request.options());
 			String sessionId = client
 				.newSession(new AcpSchema.NewSessionRequest(request.workingDirectory().toString(), List.of(), null,
 						form.meta().isEmpty() ? null : form.meta()))
 				.sessionId();
 			form.mode()
 				.ifPresent(mode -> client.setSessionMode(new AcpSchema.SetSessionModeRequest(sessionId, mode, null)));
-			return new AcpRouteConnection(request.cli(), route, client, sessionId, adapter);
+			return new AcpRouteConnection(request.cli(), route, client, sessionId, adapter, request.caller());
 		}
 		catch (RuntimeException ex) {
 			client.close();

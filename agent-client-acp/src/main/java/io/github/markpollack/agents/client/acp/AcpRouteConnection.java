@@ -8,6 +8,8 @@ package io.github.markpollack.agents.client.acp;
 import java.util.List;
 
 import com.agentclientprotocol.sdk.client.AcpSyncClient;
+import com.agentclientprotocol.sdk.client.CancellationSignal;
+import com.agentclientprotocol.sdk.spec.AcpCaller;
 import com.agentclientprotocol.sdk.spec.AcpSchema;
 
 /**
@@ -27,12 +29,16 @@ public final class AcpRouteConnection implements AutoCloseable {
 
 	private final AutoCloseable adapter;
 
-	AcpRouteConnection(AcpCli cli, AcpRoute route, AcpSyncClient client, String sessionId, AutoCloseable adapter) {
+	private final AcpCaller caller;
+
+	AcpRouteConnection(AcpCli cli, AcpRoute route, AcpSyncClient client, String sessionId, AutoCloseable adapter,
+			AcpCaller caller) {
 		this.cli = cli;
 		this.route = route;
 		this.client = client;
 		this.sessionId = sessionId;
 		this.adapter = adapter;
+		this.caller = caller;
 	}
 
 	/** The CLI. */
@@ -56,14 +62,34 @@ public final class AcpRouteConnection implements AutoCloseable {
 	}
 
 	/**
-	 * Send one text prompt to the session and wait for its turn to end. Updates and
-	 * permission requests go to the handlers in the request.
+	 * Send one text prompt to the session, for the request's caller if it named one, and
+	 * wait for its turn to end. Updates and permission requests go to the handlers in the
+	 * request.
 	 * @param text the prompt
 	 * @return the turn's response
 	 */
 	public AcpSchema.PromptResponse prompt(String text) {
+		return prompt(text, this.caller, new CancellationSignal());
+	}
+
+	/**
+	 * Send one text prompt to the session for a caller, and wait for its turn to end.
+	 * Calling {@code stop.cancel()} from another thread sends {@code session/cancel}; the
+	 * turn then normally ends with stop reason {@code cancelled}.
+	 * @param text the prompt
+	 * @param caller whom the turn is for, or null for none
+	 * @param stop cancels the turn
+	 * @return the turn's response
+	 */
+	public AcpSchema.PromptResponse prompt(String text, AcpCaller caller, CancellationSignal stop) {
+		var meta = caller == null ? null : caller.addToMeta(null);
 		return this.client
-			.prompt(new AcpSchema.PromptRequest(this.sessionId, List.of(new AcpSchema.TextContent(text)), null));
+			.prompt(new AcpSchema.PromptRequest(this.sessionId, List.of(new AcpSchema.TextContent(text)), meta), stop);
+	}
+
+	/** Cancel the session's turn in progress with {@code session/cancel}. */
+	public void cancel() {
+		this.client.cancel(new AcpSchema.CancelNotification(this.sessionId));
 	}
 
 	@Override

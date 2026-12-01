@@ -14,6 +14,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import com.agentclientprotocol.sdk.spec.AcpCaller;
 import com.agentclientprotocol.sdk.spec.AcpSchema;
 import io.github.markpollack.agents.client.AgentExecutionProvider;
 import io.github.markpollack.agents.client.DefaultAgentOptions;
@@ -38,6 +39,18 @@ final class FakeBackend implements AcpBackend {
 	/** Set to make the next turn wait until it is stopped. */
 	volatile CountDownLatch hang;
 
+	/** The caller of the last turn that asked, as the asker reported it. */
+	volatile Optional<AcpCaller> lastTurnCaller = Optional.empty();
+
+	/** Who answered the last permission request. */
+	volatile Optional<AcpCaller> lastAnsweredBy = Optional.empty();
+
+	/**
+	 * When set, called where the adapter's handlers run, with the phase (session setup or
+	 * a turn) and the session's directory.
+	 */
+	volatile java.util.function.BiConsumer<String, Path> probe;
+
 	@Override
 	public String name() {
 		return "claude";
@@ -52,6 +65,9 @@ final class FakeBackend implements AcpBackend {
 	@Override
 	public AgentExecutionProvider provider(Path directory, AcpSessionOptions options, AcpPermissionAsker asker) {
 		this.sessions.incrementAndGet();
+		var probing = this.probe;
+		if (probing != null)
+			probing.accept("session", directory);
 		boolean ask = Boolean.TRUE.equals(options.askBeforeActing());
 		return new AgentExecutionProvider() {
 			@Override
@@ -72,6 +88,9 @@ final class FakeBackend implements AcpBackend {
 						return new Turn() {
 							@Override
 							public AgentResponse call(AgentTaskRequest request) {
+								var probing = probe;
+								if (probing != null)
+									probing.accept("turn", directory);
 								var waitFor = hang;
 								if (waitFor != null) {
 									waitFor.countDown();
@@ -80,8 +99,7 @@ final class FakeBackend implements AcpBackend {
 								}
 								progress.accept(Map.of("text", "turn " + turn + ": "));
 								progress.accept(Map.of("toolNames", List.of("Write")));
-								String verdict = ask ? (asker.ask("Write", "Write notes.txt", AcpSchema.ToolKind.EDIT,
-										Map.of("file_path", "notes.txt")) ? "allowed" : "denied") : "acted";
+								String verdict = ask ? verdict(asker) : "acted";
 								progress.accept(Map.of("text", verdict + " " + request.goal()));
 								return response("turn " + turn + ": " + verdict + " " + request.goal());
 							}
@@ -99,6 +117,14 @@ final class FakeBackend implements AcpBackend {
 				};
 			}
 		};
+	}
+
+	private String verdict(AcpPermissionAsker asker) {
+		this.lastTurnCaller = asker.caller();
+		var answer = asker.answer("Write", "Write notes.txt", AcpSchema.ToolKind.EDIT,
+				Map.of("file_path", "notes.txt"));
+		this.lastAnsweredBy = answer.answeredBy();
+		return answer.allowed() ? "allowed" : "denied";
 	}
 
 	private static void await(CountDownLatch latch) {

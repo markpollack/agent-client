@@ -20,6 +20,7 @@ import com.agentclientprotocol.sdk.agent.AcpAgent;
 import com.agentclientprotocol.sdk.agent.AcpSyncAgent;
 import com.agentclientprotocol.sdk.agent.SyncPromptContext;
 import com.agentclientprotocol.sdk.spec.AcpAgentTransport;
+import com.agentclientprotocol.sdk.spec.AcpCaller;
 import com.agentclientprotocol.sdk.spec.AcpSchema;
 import io.github.markpollack.agents.client.AgentClient;
 import io.github.markpollack.agents.client.AgentClientEvent;
@@ -45,6 +46,15 @@ import org.slf4j.LoggerFactory;
  * Portable session options arrive in {@code session/new} {@code _meta} under
  * {@link AcpSessionOptions#META_KEY}. Options the backend cannot honour fail the session
  * before it starts.
+ *
+ * <p>
+ * <b>Callers.</b> A caller in {@code session/new} {@code _meta} is the session's; a
+ * caller in a prompt's {@code _meta} is that turn's and takes precedence. The turn's
+ * caller goes with each permission request of the turn, and the backend reads it, and who
+ * answered, from its {@link AcpPermissionAsker}. This adapter is the downstream agent of
+ * a forwarding application, not a forwarder itself: it bridges to Agent Client providers
+ * rather than to another ACP client, so the SDK's {@code AcpForwarder} belongs in the
+ * application in front of it.
  */
 public final class AgentClientAcpAgent implements AutoCloseable {
 
@@ -116,7 +126,8 @@ public final class AgentClientAcpAgent implements AutoCloseable {
 			var agentOptions = this.backend.options(directory, options);
 			AgentSession session = client.sessions()
 				.create(spec -> spec.workingDirectory(directory).options(agentOptions));
-			this.sessions.put(sessionId, new Session(client, session, asker));
+			this.sessions.put(sessionId,
+					new Session(client, session, asker, AcpCaller.fromMeta(request.meta()).orElse(null)));
 			return new AcpSchema.NewSessionResponse(sessionId);
 		}
 		catch (RuntimeException ex) {
@@ -129,7 +140,7 @@ public final class AgentClientAcpAgent implements AutoCloseable {
 		var session = this.sessions.get(request.sessionId());
 		if (session == null)
 			throw new IllegalArgumentException("Unknown session " + request.sessionId());
-		session.asker.bind(context);
+		session.asker.bind(context, context.getCaller() != null ? context.getCaller() : session.caller);
 		try {
 			return run(session, request, context);
 		}
@@ -212,7 +223,7 @@ public final class AgentClientAcpAgent implements AutoCloseable {
 		this.agent.close();
 	}
 
-	private record Session(AgentClient client, AgentSession session, AcpPermissionAsker asker) {
+	private record Session(AgentClient client, AgentSession session, AcpPermissionAsker asker, AcpCaller caller) {
 	}
 
 }

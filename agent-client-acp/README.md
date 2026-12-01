@@ -103,6 +103,44 @@ requests from the provider become `session/request_permission` to the ACP client
 answer. Cancelling a turn cancels the execution. `AgentClientAcpAgent.run(backend, new StdioAcpAgentTransport())`
 serves the same agent over stdio, for a client that launches the JVM as its agent process.
 
+## Callers, the client's `_meta`, and cancelling
+
+An application can name whom a session is for, and pass its own `session/new` `_meta`:
+
+```java
+try (var claude = AcpRoutes.connect(AcpRouteRequest.builder("claude")
+        .routes(AcpRoute.JAVA_ADAPTER)
+        .caller(new AcpCaller("alice", "Alice"))          // or .identityCapture(...) for the signed-in user
+        .sessionMeta(Map.of("claimsDesk", Map.of("claim", "CLM-42")))
+        .options(AcpSessionOptions.builder().askBeforeActing(true).build())
+        .permissions(request -> askAPerson(request))
+        .build())) {
+    var stop = new CancellationSignal();                  // stop.cancel() from a Stop button
+    claude.prompt("Summarise the claim", new AcpCaller("bob"), stop);
+    claude.prompt("And the next step");                   // for the session's caller, alice
+}
+```
+
+- **The caller** goes in `session/new` `_meta` under `agentclientprotocol.com/java-sdk/caller`, and with each
+  `prompt(text)`. A prompt that names its own caller takes precedence for that turn. `identityCapture(...)` makes the
+  client derive the caller from the signed-in user instead.
+- **The client's `_meta`** is merged with what the route sets for the portable options, on every route. Keys only one
+  side sets are kept, nested objects merge key by key, and equal values are kept once. A key both sides set to
+  different values, such as `systemPrompt.append` on the Claude Node adapter while `extraInstructions` is set, refuses
+  that route with the key named: set it through the portable options instead.
+- **On the Java adapter**, each permission request carries the turn's caller (the prompt's, else the session's), and
+  the backend reads it, and who answered (the caller in the answer's `_meta`), from `AcpPermissionAsker`.
+- **Cancelling**: `stop.cancel()` or `connection.cancel()` sends `session/cancel`. The Java adapter cancels the
+  provider's execution (Claude Code's turn, Codex's app-server interrupt), and the turn ends with stop reason
+  `cancelled`. The session stays usable.
+- **An application that is itself an ACP agent**, such as one that serves people over ACP and runs an agentic CLI
+  behind it, builds the request with an `AcpForwarder`'s `syncSessionUpdateHandler()` and
+  `syncRequestPermissionHandler()`, and calls `forwarder.forward(context, connection.client(), new
+  PromptRequest(connection.sessionId(), request.prompt(), null))` from its prompt handler. The upstream turn's caller
+  then reaches the downstream permission requests, those requests go up under the upstream session, the answerer comes
+  back down, and an upstream cancel stops the downstream turn. The Java adapter itself is not a forwarder: it bridges
+  to Agent Client providers, not to another ACP client.
+
 ## Parity
 
 The ten provider parity scenarios run on every route of a CLI. The classes are `ClaudeJavaAdapterParityIT`,
@@ -117,6 +155,9 @@ checks the normalized behaviour itself:
 
 `AppServerOperatorSettingsIT` in `codex-cli-sdk` checks, against the installed Codex, which of the operator's
 settings a thread gets with and without them kept out.
+
+`CallerAndCancelIT` checks, on the Claude and Codex Java adapter routes, that each permission request carries the
+session's caller and that cancelling mid-turn ends the turn as `cancelled` with the session still usable.
 
 All of these are live and run on the existing `claude` and `codex` logins. Run the Claude ones through
 `~/scripts/claude-run.sh` from inside a Claude Code session. To run them on a schedule against new CLI releases,
