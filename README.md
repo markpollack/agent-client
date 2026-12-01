@@ -1,11 +1,10 @@
 # Agent Client
 
 Agent Client provides a portable Java API and Spring Boot integration for autonomous CLI agents.
-The Claude Code, Codex, Gemini CLI, Grok, and Antigravity adapters all pass the provider parity
-TCK — ten scenarios each, zero skips, against live CLIs. CI re-verifies the first three on every
-commit; Grok and Antigravity are verified against live CLIs but cannot run in CI, because both
-authenticate interactively and cache credentials rather than reading an API key. The remaining
-adapters carry no parity coverage and are experimental.
+Supported CLIs: Claude Code, Codex, Antigravity, Grok, Junie, Amazon Q (Kiro CLI), Qwen Code and Amp. Claude Code,
+Codex, Antigravity, Grok and Junie pass the provider parity TCK (ten scenarios, zero skips) against live CLIs. Amazon Q
+(Kiro CLI) and Qwen Code pass their own live integration tests. Amp has no live verification and is experimental. Live
+tests run locally on the CLIs' own logins, not in CI, because most of these CLIs authenticate interactively.
 
 See the [Agent Client documentation](https://lab.pollack.ai/projects/agent-client) for architecture,
 provider guides, configuration reference, tutorials, and migration notes.
@@ -21,12 +20,12 @@ provider guides, configuration reference, tutorials, and migration notes.
 ```
 
 The asynchronous lifecycle and recording API (`agent-client-claude`, `agent-client-codex`, `agent-client-journal`;
-see [docs/async-lifecycle.md](docs/async-lifecycle.md)) is on `main` and not yet released. Use `0.90.0-SNAPSHOT` from the
-Central snapshot repository `https://central.sonatype.com/repository/maven-snapshots/` with snapshots enabled.
+see [docs/async-lifecycle.md](docs/async-lifecycle.md)) is on `main` and not yet released. Build `0.90.0-SNAPSHOT` from `main` with `./mvnw install`; snapshots are not
+published to Central at the moment.
 
 How-to: [give an agent MCP servers](docs/howto/mcp-servers.md).
 
-> **Breaking in 0.32.1:** the legacy Claude derived-tracing surface (`traceDir`, `traceContentMode`, `archiveTranscript`,
+> **Breaking in 0.90.0:** the legacy Claude derived-tracing surface (`traceDir`, `traceContentMode`, `archiveTranscript`,
 > `phaseCapture`, `tracePath`, `transcriptPath`, the `trace-*` properties) and `agent-claude`'s Journal 1.x dependencies
 > are removed. Use `capture(ClaudeCaptureOptions)` or the lifecycle acquisition surface; see
 > [docs/legacy-tracing-removed.md](docs/legacy-tracing-removed.md).
