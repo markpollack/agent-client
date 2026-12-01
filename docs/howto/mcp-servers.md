@@ -3,7 +3,7 @@
 Agent Client has a portable MCP layer. You define MCP servers once, the Client chooses which ones a request gets,
 and each provider translates the chosen definitions into its own CLI's MCP configuration or refuses them. The
 catalog, Client defaults and per-request names have shipped since well before 0.32.0. The rows marked
-**On main, not yet released** need `0.32.1-SNAPSHOT`.
+**On main, not yet released** need `0.90.0-SNAPSHOT`.
 
 ## Define the servers
 

@@ -21,7 +21,7 @@ provider guides, configuration reference, tutorials, and migration notes.
 ```
 
 The asynchronous lifecycle and recording API (`agent-client-claude`, `agent-client-codex`, `agent-client-journal`;
-see [docs/async-lifecycle.md](docs/async-lifecycle.md)) is on `main` and not yet released. Use `0.32.1-SNAPSHOT` from the
+see [docs/async-lifecycle.md](docs/async-lifecycle.md)) is on `main` and not yet released. Use `0.90.0-SNAPSHOT` from the
 Central snapshot repository `https://central.sonatype.com/repository/maven-snapshots/` with snapshots enabled.
 
 How-to: [give an agent MCP servers](docs/howto/mcp-servers.md).

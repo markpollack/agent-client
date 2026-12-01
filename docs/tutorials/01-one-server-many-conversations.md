@@ -1,7 +1,7 @@
 # One server, many conversations
 
 > **On main, not yet released.** This tutorial uses the asynchronous lifecycle API in Agent Client
-> `0.32.1-SNAPSHOT`, built from `main` (at or after commit `4de205db`). It is not in 0.32.0. Resolve it from
+> `0.90.0-SNAPSHOT`, built from `main` (at or after commit `4de205db`). It is not in 0.32.0. Resolve it from
 > `https://central.sonatype.com/repository/maven-snapshots/` with snapshots enabled.
 
 A server process creates one `AgentClient` at startup and closes it at shutdown. HTTP requests never build their own

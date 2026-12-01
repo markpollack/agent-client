@@ -1,7 +1,7 @@
 # Async result lifecycle
 
 > **On main, not yet released.** The lifecycle and recording API described here is in the
-> `0.32.1-SNAPSHOT` development snapshots built from `main`; it is not part of 0.32.0.
+> `0.90.0-SNAPSHOT` development snapshots built from `main`; it is not part of 0.32.0.
 
 The initial lifecycle API is available to providers implementing `AgentExecutionProvider`.
 The `agent-client-claude` module supplies `ClaudeClientProvider` for Claude Code; see
