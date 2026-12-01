@@ -52,7 +52,7 @@ lifecycle and the synchronous route (see Added).
 
 **Junie** is supported in 0.90.0 on the synchronous route over ACP, as it has been since 0.30.0, with its Spring Boot
 starter. Junie on the lifecycle route is not part of 0.90.0. The changes below that touch Junie are shared with other
-providers: auto-configuration moved, unusable MCP servers refused, ACP 0.82.0, and `session/cancel` on timeout. Grok
+providers: auto-configuration moved, unusable MCP servers refused, ACP 0.83.0, and `session/cancel` on timeout. Grok
 and the other synchronous providers keep their 0.32.0 behaviour except for the changes listed below.
 
 ## Breaking
@@ -104,7 +104,7 @@ and the other synchronous providers keep their 0.32.0 behaviour except for the c
   were silently dropped. They are now sent in `session/new`: stdio servers always, HTTP and SSE servers when the agent
   advertised that transport. A server whose transport the agent did not advertise is refused with
   `UnsupportedOperationException` before any session opens; the blocking call reports it as an error response.
-- **ACP 0.82.0; terminal no longer advertised** (`a17b04e9`, `df1e55dc`). `agent-acp` moves from ACP Java SDK 0.17.0 to 0.82.0 and
+- **ACP 0.83.0; terminal no longer advertised** (`a17b04e9`, `df1e55dc`, `5672d2d1`). `agent-acp` moves from ACP Java SDK 0.17.0 to 0.83.0 and
   depends on `acp-json-jackson2`. The client no longer advertises the `terminal` capability, which it never served. The
   working directory is sent as an absolute path, and the run timeout also bounds `session/prompt`.
 
@@ -167,7 +167,7 @@ Against 0.32.0:
   option. The Claude Agent SDK still omits the flag for an empty list; Client passes it itself.
 - **The Codex Spring Boot auto-configuration honours `executable-path`** when it creates its client. Before,
   the path reached only the agent options, and an application whose CLI was not on `PATH` failed to start.
-- **Released dependencies:** Claude Agent SDK 1.8.0, Agent Sandbox 1.0.0 and ACP Java SDK 0.82.0.
+- **Released dependencies:** Claude Agent SDK 1.8.0, Agent Sandbox 1.0.0 and ACP Java SDK 0.83.0.
 - **Amazon Q no longer requires a `Sandbox` bean.** With Spring Boot, its agent takes a `Sandbox` bean
   when the application defines one, as the other providers do. Before, an application without a `Sandbox` bean failed
   to start.
@@ -200,7 +200,7 @@ Only for code written against the 0.32.1 development snapshots (the lifecycle ro
 
 ## Added
 
-- **Spring Boot 3.5 and 4.** The Spring Boot integration and starters work on Spring Boot 3.5 and 4. CI runs the
+- **Spring Boot 3.5 and 4.** The Spring Boot integration and starters work on Spring Boot 3.5 and 4. The release gate runs the
   integration's tests on 3.5.16 as well as on the 4.1 line the build uses. `DeprecatedPropertyMigrator` registers as
   `org.springframework.boot.env.EnvironmentPostProcessor`, the type both lines load.
 
@@ -232,6 +232,29 @@ Only for code written against the 0.32.1 development snapshots (the lifecycle ro
     ACP session is one retained Agent Client session. Progress streams as message chunks and tool calls. Claude
     Code's pre-tool-use hook and Codex's approvals become `session/request_permission`, and the provider waits for
     the client's answer.
+  - **One property chooses the CLI** (`dac5102a`). `AcpRouteSettings` reads `agent-client.acp.cli` (`claude`, `codex`
+    or `grok`), `agent-client.acp.routes`, `extra-instructions`, `operator-settings` and `ask-before-acting`, the same
+    names in Spring Boot (`AcpRouteAutoConfiguration`), Quarkus (`AcpRouteProducer`) and Micronaut
+    (`AcpRouteFactory`); `settings.request()` returns a filled `AcpRouteRequest.Builder`. Switching from Claude Code to
+    Codex is `agent-client.acp.cli=codex`. Codex on the Java adapter takes `CodexSettings` (model, reasoning effort,
+    executable) from the same `agent-client.codex.*` names the synchronous provider uses.
+  - **`operatorSettings(false)` on Codex** keeps `~/.codex/config.toml` out as far as Codex 0.166.0 allows, through
+    `codex app-server -c` overrides: model and effort, MCP servers (disabled by name), apps and plugins, project docs
+    and service tier. Codex's global `AGENTS.md` and exec-policy rules still apply.
+  - **The client's session `_meta` and its caller reach the agent** (`f69775d8`). `AcpRouteRequest.sessionMeta(..)`
+    is merged key by key with the route's own options (a conflicting key refuses the route, naming it), and
+    `caller(..)` goes in `session/new` and with each prompt; a prompt's own caller wins for its turn.
+  - **Caller and cancel through the Java adapter** (`f69775d8`, `7abb3ecf`). Every permission request carries the
+    turn's caller. `AcpRouteConnection.prompt(text, caller, CancellationSignal)` and `cancel()` end a turn with stop
+    reason `cancelled`, and the session stays usable for the next prompt.
+  - **Permission requests show what is about to be written** (`bce2f190`). A Codex file change arrives as an ACP
+    `diff` per file with its location, and `rawInput` is plain maps, lists and strings, readable by a Jackson 2 or 3
+    client.
+  - **Asking before acting leaves reads alone** (`bce2f190`, `895f3f89`). On the Claude Java route, `Read`, `Glob`,
+    `Grep` and `LS` inside the working directory are not asked about, as in Claude Code's default mode. On the Codex
+    Java route, `askBeforeActing(true)` runs Codex read-only with approval policy `on-request`: it reads without
+    asking and asks before every write. Codex's read-only sandbox also reads outside the working directory without
+    asking.
   - **Parity.** The ten provider parity scenarios pass on all four Claude Code and Codex routes, and
     `NormalizedBehaviourIT` checks the options by what the agent does. Both are live and run on demand.
 - **Codex through its app server.** `CodexRoute.APP_SERVER` reaches Codex through `codex app-server`, OpenAI's
@@ -272,10 +295,11 @@ These gaps are documented rather than closed. They are tracked on the project ro
   identity, usage-scope and settings rules; the three-turn case and other CLI versions are fixture-qualified only.
 - **The Codex app server is experimental in codex-cli 0.166.0, and it loads the operator's Codex configuration.**
   Unlike `codex exec --ignore-user-config`, it has no flag to skip `~/.codex/config.toml`, so the operator's own MCP
-  servers and settings apply on that route. For the same reason, the Java adapter's Codex route refuses
-  `operatorSettings(false)`. The route has no native capture or Journal recording.
+  servers and settings apply on that route unless `operatorSettings(false)` is set on the ACP route layer, which
+  overrides what Codex 0.166.0 lets it override (see Added); the global `AGENTS.md` and exec-policy rules still apply.
+  The route has no native capture or Journal recording.
 - **ACP option mappings are verified for the Claude routes and the Codex Java route only.** Set options refuse native
   CLIs and `codex-acp`. The Java adapter's parity and behaviour suites run on the existing `claude` and `codex` logins
-  and are not run by CI.
-- **No hosted live-CLI qualification.** CI runs no credentialed smoke or parity test automatically; those workflows are
-  dispatch-only.
+  and run on demand, not as part of the build.
+- **No hosted live-CLI qualification.** No credentialed smoke or parity test runs automatically; the live suites are
+  run on demand against local CLI logins.
