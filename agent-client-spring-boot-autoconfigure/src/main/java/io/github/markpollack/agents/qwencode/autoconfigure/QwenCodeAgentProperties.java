@@ -19,9 +19,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class QwenCodeAgentProperties {
 
 	/**
-	 * Model to use for Qwen Code execution.
-	 */
-	/**
 	 * Model id. Unset by default, so the CLI uses the model it is configured with; a fixed
 	 * id stops working when the CLI's catalogue or the account's provider changes.
 	 */

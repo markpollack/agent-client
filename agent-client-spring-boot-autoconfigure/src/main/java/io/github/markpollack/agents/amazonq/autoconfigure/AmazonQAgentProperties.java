@@ -21,9 +21,6 @@ import java.util.List;
 public class AmazonQAgentProperties {
 
 	/**
-	 * The model to use for Amazon Q.
-	 */
-	/**
 	 * Model id. Unset by default, so the CLI uses the model it is configured with; a fixed
 	 * id stops working when the CLI's catalogue or the account's provider changes.
 	 */
