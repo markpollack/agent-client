@@ -48,7 +48,7 @@ class CodexClientTest {
 		ExecuteOptions options = ExecuteOptions.defaultOptions();
 
 		assertThat(options).isNotNull();
-		assertThat(options.getModel()).isEqualTo("gpt-5.4-mini");
+		assertThat(options.getModel()).isNull();
 		assertThat(options.isFullAuto()).isTrue();
 		assertThat(options.getTimeout()).isNotNull();
 	}

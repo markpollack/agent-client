@@ -30,9 +30,10 @@ public class CodexAgentProperties {
 	private AgentClientMode mode;
 
 	/**
-	 * Model to use for Codex execution.
+	 * Model id. Unset by default, so Codex uses its own default for the account: a fixed id
+	 * fails where the account cannot use it (for example a mini model on a ChatGPT login).
 	 */
-	private String model = "gpt-5.4-mini";
+	private String model;
 
 	/**
 	 * Model reasoning effort ({@code model_reasoning_effort} config override).

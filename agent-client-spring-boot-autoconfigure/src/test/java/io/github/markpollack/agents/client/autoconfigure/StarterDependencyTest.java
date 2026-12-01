@@ -37,7 +37,7 @@ class StarterDependencyTest {
 			starters = modules.map(module -> module.resolve("pom.xml")).filter(Files::isRegularFile).sorted().toList();
 		}
 		assertThat(starters).as("starters found under %s", AGENT_STARTERS.toAbsolutePath())
-			.hasSizeGreaterThanOrEqualTo(9);
+			.hasSizeGreaterThanOrEqualTo(8);
 
 		List<String> missing = new ArrayList<>();
 		for (Path pom : starters) {

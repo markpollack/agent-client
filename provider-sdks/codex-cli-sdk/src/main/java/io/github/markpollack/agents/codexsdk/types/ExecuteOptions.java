@@ -148,7 +148,8 @@ public class ExecuteOptions {
 
 		private Map<String, String> environment = Map.of();
 
-		private String model = "gpt-5.4-mini";
+		// Unset by default: Codex uses its own default model for the account.
+		private String model;
 
 		private String reasoningEffort;
 

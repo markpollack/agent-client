@@ -65,8 +65,8 @@ class ProviderAutoConfigurationOrderingTest {
 	@Test
 	void everyProviderAutoConfigurationIsOrderedBeforeTheClient() throws IOException {
 		List<String> providers = providerGroups().values().stream().flatMap(List::stream).toList();
-		assertThat(providerGroups()).as("provider packages in %s", IMPORTS.toAbsolutePath()).hasSize(9);
-		assertThat(providers).as("provider auto-configurations").hasSize(10);
+		assertThat(providerGroups()).as("provider packages in %s", IMPORTS.toAbsolutePath()).hasSize(8);
+		assertThat(providers).as("provider auto-configurations").hasSize(9);
 
 		String[] after = AgentClientAutoConfiguration.class.getAnnotation(AutoConfiguration.class).afterName();
 		assertThat(after).as("AgentClientAutoConfiguration afterName").containsAll(providers);

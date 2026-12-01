@@ -23,7 +23,11 @@ import java.util.Map;
  */
 public class CodexAgentOptions implements AgentOptions {
 
-	private String model = "gpt-5.4-mini";
+	/**
+	 * Model id. Unset by default, so Codex uses its own default for the account: a fixed id
+	 * fails where the account cannot use it (for example a mini model on a ChatGPT login).
+	 */
+	private String model;
 
 	private String reasoningEffort;
 
