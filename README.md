@@ -1,10 +1,10 @@
 # Agent Client
 
 Agent Client provides a portable Java API and Spring Boot integration for autonomous CLI agents.
-Supported CLIs: Claude Code, Codex, Antigravity, Grok, Junie, Amazon Q (Kiro CLI), Qwen Code and Amp. Claude Code,
-Codex, Antigravity, Grok and Junie pass the provider parity TCK (ten scenarios, zero skips) against live CLIs. Amazon Q
-(Kiro CLI) and Qwen Code pass their own live integration tests. Amp has no live verification and is experimental. Live
-tests run locally on the CLIs' own logins, not in CI, because most of these CLIs authenticate interactively.
+Supported CLIs: Claude Code, Codex, Antigravity, Grok, Junie, Amazon Q (Kiro CLI) and Qwen Code. Claude Code, Codex,
+Antigravity, Grok and Junie pass the provider parity TCK (ten scenarios, zero skips) against live CLIs. Amazon Q (Kiro
+CLI) and Qwen Code pass their own live integration tests. Live tests run locally on the CLIs' own logins, not in CI,
+because most of these CLIs authenticate interactively.
 
 See the [Agent Client documentation](https://lab.pollack.ai/projects/agent-client) for architecture,
 provider guides, configuration reference, tutorials, and migration notes.

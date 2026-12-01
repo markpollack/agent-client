@@ -55,7 +55,6 @@
         <module>agent-client-quarkus-deployment</module>
 
         <!-- SDK modules -->
-        <module>provider-sdks/amp-cli-sdk</module>
         <module>provider-sdks/codex-cli-sdk</module>
         <module>provider-sdks/grok-cli-sdk</module>
         <module>provider-sdks/antigravity-cli-sdk</module>
@@ -64,7 +63,6 @@
         <!-- Agent models that depend on base + SDKs -->
         <module>agent-models/agent-acp</module>
         <module>agent-models/agent-claude</module>
-        <module>agent-models/agent-amp</module>
         <module>agent-models/agent-codex</module>
         <module>agent-models/agent-grok</module>
         <module>agent-models/agent-antigravity</module>
@@ -435,11 +433,6 @@
             </dependency>
             <dependency>
                 <groupId>io.github.markpollack</groupId>
-                <artifactId>amp-cli-sdk</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.markpollack</groupId>
                 <artifactId>codex-cli-sdk</artifactId>
                 <version>${project.version}</version>
             </dependency>
@@ -476,11 +469,6 @@
             <dependency>
                 <groupId>io.github.markpollack</groupId>
                 <artifactId>agent-claude</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>io.github.markpollack</groupId>
-                <artifactId>agent-amp</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

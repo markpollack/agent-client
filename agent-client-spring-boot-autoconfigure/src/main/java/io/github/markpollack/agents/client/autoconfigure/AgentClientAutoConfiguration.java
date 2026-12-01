@@ -36,7 +36,6 @@ import org.springframework.context.annotation.Scope;
  * @since 0.1.0
  */
 @AutoConfiguration(afterName = { "io.github.markpollack.agents.amazonq.autoconfigure.AmazonQAgentAutoConfiguration",
-		"io.github.markpollack.agents.amp.autoconfigure.AmpAgentAutoConfiguration",
 		"io.github.markpollack.agents.antigravity.autoconfigure.AntigravityAgentAutoConfiguration",
 		"io.github.markpollack.agents.claude.autoconfigure.ClaudeAgentAutoConfiguration",
 		"io.github.markpollack.agents.claude.autoconfigure.ClaudeHookAutoConfiguration",

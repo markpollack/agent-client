@@ -47,8 +47,6 @@ public final class Provider {
 
 	public static final String AMAZON_Q = "AMAZON_Q";
 
-	public static final String AMP = "AMP";
-
 	public static final String QWEN_CODE = "QWEN_CODE";
 
 	public static final String GROK = "GROK";

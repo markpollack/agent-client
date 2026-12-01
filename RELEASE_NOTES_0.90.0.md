@@ -44,7 +44,7 @@ New modules:
 | Route | Providers in 0.90.0 |
 |-------|--------------------|
 | Lifecycle (asynchronous): `runAsync()`, `AgentExecution`, retained sessions | Claude Code and Codex (one-shot and retained); Antigravity (one-shot only) |
-| Synchronous: `AgentApi` / `AgentModel` | Claude Code, Codex, Antigravity, Junie, Grok, Amazon Q (Kiro CLI), Amp, Qwen Code |
+| Synchronous: `AgentApi` / `AgentModel` | Claude Code, Codex, Antigravity, Junie, Grok, Amazon Q (Kiro CLI), Qwen Code |
 | ACP connection by route (`agent-client-acp`) | Claude Code (Java adapter, official Node adapter), Codex (Java adapter on its app server, official `codex-acp`), Grok (native) |
 
 Codex runs through `codex exec` by default; its app server is a second route, chosen by configuration, on both the
@@ -57,12 +57,14 @@ and the other synchronous providers keep their 0.32.0 behaviour except for the c
 
 ## Breaking
 
-- **Gemini CLI and SWE-agent support are removed.** The modules `agent-gemini`, `gemini-cli-sdk`,
-  `agent-starter-gemini`, `agent-swe` and `swe-agent-sdk` are gone, along with `GeminiAgentAutoConfiguration`,
-  `GeminiAgentProperties` (`agent-client.gemini.*`), and `Provider.GEMINI` and `Provider.SWE_AGENT` in `agent-tck`.
-  Google stopped serving Gemini CLI to individual and Google AI Pro/Ultra accounts on 2026-06-18 and moved them to
-  Antigravity CLI; use `agent-antigravity`. SWE-agent was a research harness rather than a CLI people build on. The
-  0.32.0 artifacts stay on Maven Central.
+- **Gemini CLI, SWE-agent and Amp support are removed.** The modules `agent-gemini`, `gemini-cli-sdk`,
+  `agent-starter-gemini`, `agent-swe`, `swe-agent-sdk`, `agent-amp`, `amp-cli-sdk` and `agent-starter-amp` are gone,
+  along with `GeminiAgentAutoConfiguration`, `GeminiAgentProperties` (`agent-client.gemini.*`),
+  `AmpAgentAutoConfiguration`, `AmpAgentProperties` (`agent-client.amp.*`), and `Provider.GEMINI`,
+  `Provider.SWE_AGENT` and `Provider.AMP` in `agent-tck`. Google stopped serving Gemini CLI to individual and Google AI
+  Pro/Ultra accounts on 2026-06-18 and moved them to Antigravity CLI; use `agent-antigravity`. SWE-agent was a research
+  harness rather than a CLI people build on. Amp is a commercial CLI that was never verified against a live run here.
+  The 0.32.0 artifacts stay on Maven Central.
 - **Legacy Claude derived tracing (Journal 1.x) is removed.** `ClaudeAgentModel.Builder.traceDir`, `traceContentMode`
   and `archiveTranscript`; the Claude provider fields `phaseCapture`, `inputTokens`, `outputTokens`, `thinkingTokens`,
   `tracePath`, `transcriptPath` (blocking call and `ClaudeAgentSession.prompt`); the properties
@@ -86,8 +88,8 @@ and the other synchronous providers keep their 0.32.0 behaviour except for the c
   `HIGHEST_PRECEDENCE` and `LOWEST_PRECEDENCE`, which both interfaces now declare. The advisor chain sorts with a stable
   plain-Java comparator and keeps its `IllegalArgumentException` null checks.
 - **Provider modules are framework-free; their Spring Boot code moved to `agent-client-spring-boot-autoconfigure`.**
-  The nine legacy providers (`agent-amazon-q`, `-amp`, `-antigravity`, `-claude`, `-codex`, `-gemini`, `-grok`,
-  `-junie`, `-qwen-code`) no longer depend on `spring-boot-autoconfigure` or carry auto-configuration. Their
+  The legacy providers (`agent-amazon-q`, `-antigravity`, `-claude`, `-codex`, `-grok`, `-junie`, `-qwen-code`) no
+  longer depend on `spring-boot-autoconfigure` or carry auto-configuration. Their
   `*AgentAutoConfiguration` and `*AgentProperties` classes, `ClaudeHookAutoConfiguration`,
   `ClaudeAgentMcpProperties` and `ClaudePropertyOptionsMapper` keep their package and class names in
   `agent-client-spring-boot-autoconfigure`, so `exclude = ...` and property names are unchanged. The starters are
@@ -121,7 +123,7 @@ intended removals above:
   the matching getters and setters on `ClaudeAgentProperties`.
 - **Gemini workspace MCP helpers removed:** `CLITransport.writeMcpSettings` and `cleanupMcpSettings`.
 
-That run predates the removal of the Gemini and SWE-agent modules (see Breaking). Their entries above are
+That run predates the removal of the Gemini, SWE-agent and Amp modules (see Breaking). Their entries above are
 superseded by the removal of the whole module.
 
 The other 18 published modules reported no incompatible change in that run. A recheck of
@@ -163,7 +165,7 @@ Against 0.32.0:
   workspace `CLAUDE.md`), despite documentation saying nothing loaded. Once set, exactly those sources load, and an
   empty list loads none. Left unset, the CLI's default is unchanged. This changes behaviour only for code that set the
   option. The Claude Agent SDK still omits the flag for an empty list; Client passes it itself.
-- **The Amp and Codex Spring Boot auto-configurations honour `executable-path`** when they create their client. Before,
+- **The Codex Spring Boot auto-configuration honours `executable-path`** when it creates its client. Before,
   the path reached only the agent options, and an application whose CLI was not on `PATH` failed to start.
 - **Released dependencies:** Claude Agent SDK 1.8.0, Agent Sandbox 1.0.0 and ACP Java SDK 0.82.0.
 - **Amazon Q no longer requires a `Sandbox` bean.** With Spring Boot, its agent takes a `Sandbox` bean

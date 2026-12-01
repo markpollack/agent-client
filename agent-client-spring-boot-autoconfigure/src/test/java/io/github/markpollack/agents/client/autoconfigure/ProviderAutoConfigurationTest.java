@@ -16,8 +16,6 @@ import java.util.stream.Stream;
 import io.github.markpollack.agents.amazonq.AmazonQAgentModel;
 import io.github.markpollack.agents.amazonq.autoconfigure.AmazonQAgentAutoConfiguration;
 import io.github.markpollack.agents.amazonqsdk.AmazonQClient;
-import io.github.markpollack.agents.amp.AmpAgentModel;
-import io.github.markpollack.agents.amp.autoconfigure.AmpAgentAutoConfiguration;
 import io.github.markpollack.agents.antigravity.AntigravityAgentModel;
 import io.github.markpollack.agents.antigravity.autoconfigure.AntigravityAgentAutoConfiguration;
 import io.github.markpollack.agents.claude.ClaudeAgentModel;
@@ -76,10 +74,6 @@ class ProviderAutoConfigurationTest {
 								"agent-client.amazon-q.trust-all-tools=false", "agent-client.amazon-q.trust-tools=a,b",
 								"agent-client.amazon-q.agent=dev", "agent-client.amazon-q.verbose=true",
 								"agent-client.amazon-q.executable-path=" + cli("q"))),
-				new Provider("amp", AmpAgentAutoConfiguration.class, AmpAgentModel.class, AgentModel.class,
-						() -> List.of("agent-client.amp.model=m", "agent-client.amp.timeout=30s",
-								"agent-client.amp.dangerously-allow-all=false",
-								"agent-client.amp.executable-path=" + cli("amp"))),
 				new Provider("antigravity", AntigravityAgentAutoConfiguration.class, AntigravityAgentModel.class,
 						AgentModel.class,
 						() -> List.of("agent-client.antigravity.mode=LOOSE", "agent-client.antigravity.model=m",

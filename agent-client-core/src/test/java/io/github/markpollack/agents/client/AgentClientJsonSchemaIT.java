@@ -20,9 +20,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import io.github.markpollack.agents.amp.AmpAgentModel;
-import io.github.markpollack.agents.amp.AmpAgentOptions;
-import io.github.markpollack.agents.ampsdk.AmpClient;
 import io.github.markpollack.agents.claude.ClaudeAgentModel;
 import io.github.markpollack.agents.claude.ClaudeAgentOptions;
 import io.github.markpollack.agents.codex.CodexAgentModel;
@@ -191,59 +188,6 @@ class AgentClientJsonSchemaIT {
 
 	}
 
-	// ── Amp ─────────────────────────────────────────────────────────────────
-
-	@Nested
-	@DisplayName("Amp — jsonSchema via prompt embedding (Tier 3)")
-	class Amp {
-
-		@TempDir
-		Path tempDir;
-
-		private AgentClient client;
-
-		@BeforeEach
-		void setUp() throws IOException {
-			assumeTrue(isCliAvailable("amp"), "Amp CLI must be available");
-			// Amp requires authentication — skip if no API key configured
-			assumeTrue(System.getenv("AMP_API_KEY") != null || isAmpAuthenticated(),
-					"Amp must be authenticated (set AMP_API_KEY or run 'amp login')");
-
-			Files.writeString(tempDir.resolve("README.md"), "# Test\n");
-
-			io.github.markpollack.agents.ampsdk.types.ExecuteOptions execOpts = io.github.markpollack.agents.ampsdk.types.ExecuteOptions
-				.builder()
-				.dangerouslyAllowAll(true)
-				.timeout(Duration.ofMinutes(3))
-				.build();
-
-			AmpClient ampClient = AmpClient.create(execOpts, tempDir);
-
-			AmpAgentOptions options = AmpAgentOptions.builder()
-				.timeout(Duration.ofMinutes(3))
-				.dangerouslyAllowAll(true)
-				.build();
-
-			LocalSandbox sandbox = new LocalSandbox(tempDir);
-			AmpAgentModel model = new AmpAgentModel(ampClient, options, sandbox);
-			assumeTrue(model.isAvailable(), "Amp agent must be available");
-
-			this.client = AgentClient.builder(model)
-				.defaultWorkingDirectory(tempDir)
-				.defaultTimeout(Duration.ofMinutes(3))
-				.build();
-		}
-
-		@Test
-		@DisplayName("jsonSchema produces valid structured JSON")
-		void jsonSchemaReturnsStructuredOutput() throws Exception {
-			AgentClientResponse response = this.client.goal(FRUIT_PROMPT).jsonSchema(FRUIT_SCHEMA).run();
-
-			assertValidFruitResponse(response, "Amp");
-		}
-
-	}
-
 	// ── Helpers ─────────────────────────────────────────────────────────────
 
 	/**
@@ -271,20 +215,6 @@ class AgentClientJsonSchemaIT {
 		try {
 			Process process = new ProcessBuilder("which", command).start();
 			return process.waitFor() == 0;
-		}
-		catch (Exception ex) {
-			return false;
-		}
-	}
-
-	/**
-	 * Check if Amp CLI has cached credentials (avoids interactive login timeout).
-	 */
-	private static boolean isAmpAuthenticated() {
-		try {
-			// amp stores tokens in ~/.ampcode/ — check for token file existence
-			Path tokenPath = Path.of(System.getProperty("user.home"), ".ampcode", "tokens.json");
-			return Files.exists(tokenPath) && Files.size(tokenPath) > 2;
 		}
 		catch (Exception ex) {
 			return false;

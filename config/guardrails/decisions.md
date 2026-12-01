@@ -14,7 +14,7 @@ PROJECT_EXCLUDED_MODULES_REASON: hello-world-agent and hello-world-agent-ai are 
 
 PROJECT_JACOCO_REMEDIATION: add default-phase own-module tests for agent-models/agent-tck using a test double for its abstract contracts, and unit tests for agent-models/agent-amazon-q, agent-models/agent-amp and agent-client-spring-boot-autoconfigure; these published modules must produce coverage reports before floors are measured (2026-10-29)
 
-JACOCO_FLOORS: agent-client-core 82/51; agent-client-spring-boot-autoconfigure 98/91; agent-launcher 45/46; agent-models/agent-acp 28/29; agent-models/agent-amazon-q 63/69; agent-models/agent-amp 55/69; agent-models/agent-antigravity 50/24; agent-models/agent-claude 42/41; agent-models/agent-codex 52/29; agent-models/agent-grok 55/38; agent-models/agent-junie 51/54; agent-models/agent-model 58/50; agent-models/agent-qwen-code 74/63; agent-models/agent-tck 79/62; provider-sdks/amazon-q-cli-sdk 41/10; provider-sdks/amp-cli-sdk 10/0; provider-sdks/antigravity-cli-sdk 60/55; provider-sdks/codex-cli-sdk 54/36; provider-sdks/grok-cli-sdk 60/45 (2026-10-29)
+JACOCO_FLOORS: agent-client-core 82/51; agent-client-spring-boot-autoconfigure 98/91; agent-launcher 45/46; agent-models/agent-acp 28/29; agent-models/agent-amazon-q 63/69; agent-models/agent-antigravity 50/24; agent-models/agent-claude 42/41; agent-models/agent-codex 52/29; agent-models/agent-grok 55/38; agent-models/agent-junie 51/54; agent-models/agent-model 58/50; agent-models/agent-qwen-code 74/63; agent-models/agent-tck 79/62; provider-sdks/amazon-q-cli-sdk 41/10; provider-sdks/antigravity-cli-sdk 60/55; provider-sdks/codex-cli-sdk 54/36; provider-sdks/grok-cli-sdk 60/45 (2026-10-29)
 
 ERRORPRONE_DISABLED: TypeParameterUnusedInFormals (2026-10-29)
 
@@ -28,7 +28,7 @@ PROJECT_PMD_RATCHET_REASON: Owner 2026-10-29: agent-claude's execution-path viol
 
 PROJECT_PMD_SCOPE: Fix every PMD violation outside agent-models/agent-claude to zero. In agent-claude, fix option-mapping hotspots in ClaudeAgentModel.buildCLIOptions, ClaudeAgentProperties, ClaudeAgentOptions, ClaudeAgentAutoConfiguration and ClaudeHookBeanPostProcessor. Retain only execution-path hotspots in ClaudeAgentModel.call/iterate/stream and its class size, ClaudeAgentSession and ClaudeAgentSessionRegistry; set the module ratchet to the measured remainder. CPD stays at zero. (2026-10-29)
 
-ARCHUNIT_CYCLES: scope agent-models/agent-amazon-q, agent-models/agent-amp, agent-models/agent-antigravity, agent-models/agent-claude, agent-models/agent-codex, agent-models/agent-gemini, agent-models/agent-grok, agent-models/agent-junie, agent-models/agent-qwen-code, provider-sdks/amazon-q-cli-sdk, provider-sdks/amp-cli-sdk, provider-sdks/antigravity-cli-sdk, provider-sdks/codex-cli-sdk, provider-sdks/grok-cli-sdk (2026-10-30)
+ARCHUNIT_CYCLES: scope agent-models/agent-amazon-q, agent-models/agent-antigravity, agent-models/agent-claude, agent-models/agent-codex, agent-models/agent-grok, agent-models/agent-junie, agent-models/agent-qwen-code, provider-sdks/amazon-q-cli-sdk, provider-sdks/antigravity-cli-sdk, provider-sdks/codex-cli-sdk, provider-sdks/grok-cli-sdk (2026-10-30)
 
 PROJECT_ARCHUNIT_SCOPE_REASON: Owner 2026-10-30: cycles in agent-client-core and agent-model are left to the async design; the SDK package cycles are deferred because breaages.
 

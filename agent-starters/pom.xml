@@ -30,7 +30,6 @@
 
     <modules>
         <module>agent-starter-claude</module>
-        <module>agent-starter-amp</module>
         <module>agent-starter-codex</module>
         <module>agent-starter-grok</module>
         <module>agent-starter-antigravity</module>
