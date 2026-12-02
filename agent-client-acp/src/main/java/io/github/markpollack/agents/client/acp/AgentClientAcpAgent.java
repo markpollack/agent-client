@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import com.agentclientprotocol.sdk.agent.AcpAgent;
 import com.agentclientprotocol.sdk.agent.AcpSyncAgent;
 import com.agentclientprotocol.sdk.agent.SyncPromptContext;
+import com.agentclientprotocol.sdk.identity.AcpSessionAccess;
 import com.agentclientprotocol.sdk.spec.AcpAgentTransport;
 import com.agentclientprotocol.sdk.spec.AcpCaller;
 import com.agentclientprotocol.sdk.spec.AcpSchema;
@@ -58,6 +59,12 @@ import org.slf4j.LoggerFactory;
  * a forwarding application, not a forwarder itself: it bridges to Agent Client providers
  * rather than to another ACP client, so the SDK's {@code AcpForwarder} belongs in the
  * application in front of it.
+ *
+ * <p>
+ * <b>Who may use a session.</b> The application in front of this adapter decides who
+ * may use its sessions, so any identity the application forwards may act on any
+ * session: a supervisor can send a turn in a session an adjuster opened. The SDK's
+ * default creator-only check is not applied here.
  */
 public final class AgentClientAcpAgent implements AutoCloseable {
 
@@ -85,6 +92,7 @@ public final class AgentClientAcpAgent implements AutoCloseable {
 		this.backend = backend;
 		this.agent = AcpAgent.sync(transport)
 			.requestTimeout(CLIENT_REQUEST_TIMEOUT)
+			.sessionAccess(AcpSessionAccess.anyone())
 			.agentInfo(new AcpSchema.Implementation("agent-client-" + backend.name(), "Agent Client " + backend.name(),
 					"java-adapter"))
 			.initializeHandler(request -> AcpSchema.InitializeResponse.ok())

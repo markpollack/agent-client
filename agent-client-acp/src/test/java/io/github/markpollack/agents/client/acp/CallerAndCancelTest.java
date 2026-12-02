@@ -20,6 +20,7 @@ import com.agentclientprotocol.sdk.agent.transport.InMemoryTransportPair;
 import com.agentclientprotocol.sdk.client.AcpClient;
 import com.agentclientprotocol.sdk.client.CancellationSignal;
 import com.agentclientprotocol.sdk.forward.AcpForwarder;
+import com.agentclientprotocol.sdk.identity.AcpIdentity;
 import com.agentclientprotocol.sdk.spec.AcpCaller;
 import com.agentclientprotocol.sdk.spec.AcpSchema;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,21 @@ class CallerAndCancelTest {
 			.backend(this.backend)
 			.options(AcpSessionOptions.builder().askBeforeActing(true).build())
 			.permissions(request -> allowAs(request, BOB));
+	}
+
+	/**
+	 * The application that calls the route has already decided who may use its session, so a
+	 * second user's turn in a session the first user opened reaches the CLI: the Java adapter
+	 * does not apply the SDK's creator-only session check on top.
+	 */
+	@Test
+	void aSecondUserCanSendATurnInASessionTheFirstUserOpened() {
+		var signedIn = new AtomicReference<AcpIdentity>(AcpIdentity.of("bob"));
+		try (var connection = AcpRoutes.connect(request().identityCapture(signedIn::get).build())) {
+			connection.prompt("first, from bob");
+			signedIn.set(AcpIdentity.of("alice"));
+			assertThat(connection.prompt("then alice").stopReason()).isEqualTo(AcpSchema.StopReason.END_TURN);
+		}
 	}
 
 	@Test

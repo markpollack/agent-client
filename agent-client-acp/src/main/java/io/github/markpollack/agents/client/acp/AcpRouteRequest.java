@@ -29,8 +29,8 @@ import com.agentclientprotocol.sdk.spec.AcpSchema;
  * @param options portable session options
  * @param sessionUpdates receives each session update
  * @param permissions answers each permission request, with its tool named
- * @param requestTimeout how long a request to the agent, including a prompt turn, may
- * take
+ * @param requestTimeout how long a request to the agent, such as {@code session/new},
+ * may take; a prompt turn has no time limit (stop one with a cancellation signal)
  * @param backends the Java adapter's backend for each CLI name
  * @param sessionMeta the client's own {@code session/new} {@code _meta}, merged with the
  * route's as {@link AcpRoutes} describes
