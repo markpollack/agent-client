@@ -167,7 +167,8 @@ Against 0.32.0:
   option. The Claude Agent SDK still omits the flag for an empty list; Client passes it itself.
 - **The Codex Spring Boot auto-configuration honours `executable-path`** when it creates its client. Before,
   the path reached only the agent options, and an application whose CLI was not on `PATH` failed to start.
-- **Released dependencies:** Claude Agent SDK 1.8.0, Agent Sandbox 1.0.0 and ACP Java SDK 0.83.0.
+- **Released dependencies:** Claude Agent SDK 1.9.0, Agent Sandbox 1.1.0, Agent Journal 2.0.0 (`agent-client-journal`) and
+  ACP Java SDK 0.83.0; the legacy Journal 1.x capture stays at 1.10.0.
 - **Amazon Q no longer requires a `Sandbox` bean.** With Spring Boot, its agent takes a `Sandbox` bean
   when the application defines one, as the other providers do. Before, an application without a `Sandbox` bean failed
   to start.
