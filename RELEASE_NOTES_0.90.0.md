@@ -1,4 +1,4 @@
-# Agent Client 0.90.0 (draft)
+# Agent Client 0.90.0
 
 **An asynchronous lifecycle API for running agent CLIs: start a turn, wait, cancel, time out, close, and keep a
 recording of every run. Claude Code, Codex and Antigravity run on it today, Claude Code and Codex also as retained
@@ -164,10 +164,10 @@ Against 0.32.0:
   option was ignored and the CLI always loaded every source (user, project and local settings, including the
   workspace `CLAUDE.md`), despite documentation saying nothing loaded. Once set, exactly those sources load, and an
   empty list loads none. Left unset, the CLI's default is unchanged. This changes behaviour only for code that set the
-  option. The Claude Agent SDK still omits the flag for an empty list; Client passes it itself.
+  option. Client passes the flag itself, as an extra CLI argument, and leaves the SDK's own `settingSources` unset, so the flag is sent once. Claude Agent SDK 1.9.0 now also sends `--setting-sources ""` for an explicitly empty list.
 - **The Codex Spring Boot auto-configuration honours `executable-path`** when it creates its client. Before,
   the path reached only the agent options, and an application whose CLI was not on `PATH` failed to start.
-- **Released dependencies:** Claude Agent SDK 1.9.0, Agent Sandbox 1.1.0, Agent Journal 2.0.0 (`agent-client-journal`) and
+- **Released dependencies:** Claude Agent SDK 1.9.0, Agent Sandbox 1.0.0, Agent Journal 2.0.0 (`agent-client-journal`) and
   ACP Java SDK 0.83.0; the legacy Journal 1.x capture stays at 1.10.0.
 - **Amazon Q no longer requires a `Sandbox` bean.** With Spring Boot, its agent takes a `Sandbox` bean
   when the application defines one, as the other providers do. Before, an application without a `Sandbox` bean failed

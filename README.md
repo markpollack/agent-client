@@ -15,13 +15,12 @@ provider guides, configuration reference, tutorials, and migration notes.
 <dependency>
     <groupId>io.github.markpollack</groupId>
     <artifactId>agent-claude</artifactId>
-    <version>0.32.0</version>
+    <version>0.90.0</version>
 </dependency>
 ```
 
 The asynchronous lifecycle and recording API (`agent-client-claude`, `agent-client-codex`, `agent-client-journal`;
-see [docs/async-lifecycle.md](docs/async-lifecycle.md)) is on `main` and not yet released. Build `0.90.0-SNAPSHOT` from `main` with `./mvnw install`; snapshots are not
-published to Central at the moment.
+see [docs/async-lifecycle.md](docs/async-lifecycle.md)) ships in 0.90.0.
 
 How-to: [give an agent MCP servers](docs/howto/mcp-servers.md).
 
