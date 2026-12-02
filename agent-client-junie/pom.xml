@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
- <modelVersion>4.0.0</modelVersion><parent><groupId>io.github.markpollack</groupId><artifactId>agent-client-parent</artifactId><version>0.90.0</version></parent>
+ <modelVersion>4.0.0</modelVersion><parent><groupId>io.github.markpollack</groupId><artifactId>agent-client-parent</artifactId><version>0.91.0-SNAPSHOT</version></parent>
  <artifactId>agent-client-junie</artifactId><name>Agent Client Junie Lifecycle</name>
  <description>Junie on the Client lifecycle: one fresh synchronous ACP session per execution, with its native
   session directory sealed for Agent Journal 2.0.</description>
